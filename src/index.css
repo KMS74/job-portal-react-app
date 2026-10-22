@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-family-sans: Comfortaa, Nunito, system-ui, sans-serif;
-  --font-family-heading: Comfortaa, system-ui, sans-serif;
+  --font-family-sans: Inter, Nunito, system-ui, sans-serif;
+  --font-family-heading: Inter, Nunito, system-ui, sans-serif;
   --default-transition-duration: 300ms;
   
   --color-primary-50: #eff6ff;
@@ -89,7 +89,7 @@ body {
   scroll-behavior: smooth;
 }
 
-/* Apply playful font to headings and important elements */
+/* A focused, readable type scale keeps job information easy to scan. */
 h1, h2, h3, h4, h5, h6,
 .font-heading,
 button,
@@ -101,15 +101,25 @@ nav a,
   font-weight: 600;
 }
 
-/* Make buttons and interactive elements more playful */
+/* Shared interaction affordances */
 button, .btn, input[type="submit"] {
-  border-radius: 12px;
+  border-radius: 10px;
   transition: all var(--default-transition-duration) ease;
 }
 
-button:hover, .btn:hover {
+button:hover:not(:disabled), .btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.hero-grid {
+  background-image: linear-gradient(rgb(148 163 184 / 0.10) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.10) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+.dark .hero-grid {
+  background-image: linear-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.07) 1px, transparent 1px);
 }
 
 /* Smooth scrolling for all elements */
