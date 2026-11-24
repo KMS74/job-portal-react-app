@@ -120,6 +120,19 @@ export const useAuth = () => {
   return context;
 };
 
+const isTokenExpired = (token) => {
+  try {
+    const payloadBase64 = token.split(".")[1];
+    if (!payloadBase64) return true;
+    const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    if (!payload.exp) return false;
+    return payload.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,6 +143,14 @@ export const AuthProvider = ({ children }) => {
     const savedToken = localStorage.getItem("authToken");
 
     if (savedUser && savedToken) {
+      if (isTokenExpired(savedToken)) {
+        console.warn("[Auth] Saved JWT token has expired. Clearing localStorage...");
+        localStorage.removeItem("jobPortalUser");
+        localStorage.removeItem("authToken");
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const parsedUser = JSON.parse(savedUser);
 
@@ -155,15 +176,17 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
-  // Save user to localStorage whenever user changes
+  // Save user to localStorage whenever user changes (skip during initial load)
   useEffect(() => {
+    if (isLoading) return;
+
     if (user) {
       localStorage.setItem("jobPortalUser", JSON.stringify(user));
     } else {
       localStorage.removeItem("jobPortalUser");
       localStorage.removeItem("authToken");
     }
-  }, [user]);
+  }, [user, isLoading]);
 
   const login = async (email, password, userType) => {
     setIsLoading(true);
