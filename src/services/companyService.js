@@ -1,5 +1,5 @@
-import httpClient, { withApiVersion } from "../config/httpClient";
 import { API_ENDPOINTS } from "../config/api";
+import httpClient from "../config/httpClient";
 
 /**
  * Transform job data from backend to frontend structure
@@ -11,13 +11,13 @@ const transformJob = (job) => {
 
   try {
     requirements = job.requirements ? JSON.parse(job.requirements) : [];
-  } catch (e) {
+  } catch  {
     console.warn("Failed to parse requirements for job:", job.id);
   }
 
   try {
     benefits = job.benefits ? JSON.parse(job.benefits) : [];
-  } catch (e) {
+  } catch  {
     console.warn("Failed to parse benefits for job:", job.id);
   }
 
@@ -78,6 +78,92 @@ export const fetchCompanies = async () => {
     }));
   } catch (error) {
     console.error("Error fetching companies:", error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch all companies for admin
+ * Uses admin endpoint: /admin/companies
+ * Uses default API version (1.0) via Accept header in httpClient interceptor
+ * Accept: application/vnd.eazyapp+json;v=1.0
+ */
+export const fetchAdminCompanies = async () => {
+  try {
+    const response = await httpClient.get(API_ENDPOINTS.ADMIN_COMPANIES);
+    const data = response.data;
+
+    // Transform the backend data to match frontend structure
+    return data.map((company) => ({
+      id: company.id,
+      name: company.name,
+      logo: company.logo,
+      industry: company.industry,
+      size: company.size,
+      rating: company.rating,
+      locations: company.locations
+        ? Array.isArray(company.locations)
+          ? company.locations
+          : company.locations.split(",")
+        : [],
+      founded: company.founded,
+      description: company.description,
+      employees: company.employees,
+      website: company.website,
+      jobs: company.jobs ? company.jobs.map(transformJob) : [],
+    }));
+  } catch (error) {
+    console.error("Error fetching admin companies:", error);
+    throw error;
+  }
+};
+
+/**
+ * Create a new company (admin functionality)
+ * Uses admin endpoint: /admin/companies
+ */
+export const createCompany = async (companyData) => {
+  try {
+    const response = await httpClient.post(
+      API_ENDPOINTS.ADMIN_COMPANIES,
+      companyData
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error creating company:", error);
+    throw error;
+  }
+};
+
+/**
+ * Update an existing company (admin functionality)
+ * Uses admin endpoint: PUT /admin/companies/{id}
+ */
+export const updateCompany = async (id, companyData) => {
+  try {
+    const response = await httpClient.put(
+      API_ENDPOINTS.ADMIN_COMPANY_BY_ID(id),
+      companyData
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating company:", error);
+    throw error;
+  }
+};
+
+/**
+ * Delete a company (admin functionality)
+ * Uses admin endpoint: DELETE /admin/companies/{id}
+ */
+export const deleteCompany = async (id) => {
+  try {
+    const response = await httpClient.delete(
+      API_ENDPOINTS.ADMIN_COMPANY_BY_ID(id)
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting company:", error);
     throw error;
   }
 };

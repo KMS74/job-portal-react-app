@@ -23,7 +23,9 @@ export const getAcceptHeader = (version = DEFAULT_API_VERSION) =>
 export const API_ENDPOINTS = {
   // Company endpoints
   COMPANIES: "/companies",
+  ADMIN_COMPANIES: "/admin/companies",
   COMPANY_BY_ID: (id) => `/companies/${id}`,
+  ADMIN_COMPANY_BY_ID: (id) => `/admin/companies/${id}`,
 
   // Job endpoints (placeholder for future use)
   JOBS: "/jobs",
@@ -50,9 +52,9 @@ export const API_ENDPOINTS = {
   CSRF_TOKEN: "/csrf-token",
 
   // Admin User Management endpoints
-  SEARCH_USER_BY_EMAIL: "/admin/users/search",
-  ELEVATE_TO_EMPLOYER: (userId) => `/admin/users/${userId}/elevate-to-employer`,
-  ASSIGN_COMPANY_TO_EMPLOYER: (userId) => `/admin/users/${userId}/assign-company`,
+  SEARCH_USER_BY_EMAIL: "/admin/users",
+  ELEVATE_TO_EMPLOYER: (userId) => `/admin/users/${userId}/elevate-employer`,
+  ASSIGN_COMPANY_TO_EMPLOYER: (userId) => `/admin/users/${userId}/company`,
 
   // Employer Job Management endpoints
   EMPLOYER_JOBS: "/employer/jobs",

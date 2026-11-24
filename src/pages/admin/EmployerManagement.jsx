@@ -16,6 +16,7 @@ const EmployerManagement = () => {
   const [searchedUser, setSearchedUser] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [isElevating, setIsElevating] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
 
   // Use companies from context
@@ -32,11 +33,12 @@ const EmployerManagement = () => {
 
     try {
       setIsAssigning(true);
-      const response = await httpClient.put(API_ENDPOINTS.ASSIGN_COMPANY_TO_EMPLOYER(searchedUser.userId), {
+      const response = await httpClient.patch(API_ENDPOINTS.ASSIGN_COMPANY_TO_EMPLOYER(searchedUser.userId), {
         companyId: parseInt(selectedCompanyId)
       });
-      setSuccess(`Successfully assigned company to ${searchedUser.name}`);
-      setSearchedUser(response.data);
+      const updatedUser = response.data?.data ?? response.data;
+      setSuccess(`Successfully assigned company to ${updatedUser.name || searchedUser.name}`);
+      setSearchedUser(updatedUser);
     } catch (err) {
       console.error('Error assigning company:', err);
       setError(err.response?.data?.message || 'Failed to assign company');
@@ -88,12 +90,19 @@ const EmployerManagement = () => {
     setSuccess('');
 
     try {
-      const response = await httpClient.put(API_ENDPOINTS.ELEVATE_TO_EMPLOYER(userId));
-      setSuccess(`Successfully elevated ${response.data.name} to ROLE_EMPLOYER`);
-      setSearchedUser(response.data);
+      setIsElevating(true);
+      const response = await httpClient.patch(API_ENDPOINTS.ELEVATE_TO_EMPLOYER(userId));
+      const updatedUser = response.data?.data ?? response.data;
+      setSuccess(`Successfully elevated ${updatedUser.name} to ${updatedUser.role}`);
+      setSearchedUser(updatedUser);
+      if (updatedUser.companyId) {
+        setSelectedCompanyId(updatedUser.companyId.toString());
+      }
     } catch (err) {
       console.error('Error elevating user:', err);
       setError(err.response?.data?.message || 'Failed to elevate user to employer');
+    } finally {
+      setIsElevating(false);
     }
   };
 
@@ -211,9 +220,10 @@ const EmployerManagement = () => {
                 {searchedUser.role === 'ROLE_JOB_SEEKER' && (
                   <button
                     onClick={() => handleElevateToEmployer(searchedUser.userId)}
-                    className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 shadow-lg"
+                    disabled={isElevating}
+                    className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Elevate to Employer
+                    {isElevating ? 'Elevating...' : 'Elevate to Employer'}
                   </button>
                 )}
 

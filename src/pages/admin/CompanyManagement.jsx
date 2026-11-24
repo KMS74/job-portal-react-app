@@ -1,12 +1,18 @@
 import { useState, useEffect } from 'react';
-import { useTheme } from '../../context/ThemeContext';
 import { useCompanies } from '../../contexts/CompaniesContext';
 import httpClient from '../../config/httpClient';
 import { API_ENDPOINTS } from '../../config/api';
+import {
+  fetchAdminCompanies,
+  createCompany,
+  updateCompany,
+  deleteCompany
+} from '../../services/companyService';
 
 const CompanyManagement = () => {
-  const { theme } = useTheme();
-  const { companies: contextCompanies, loading: contextLoading, refetch } = useCompanies();
+  const { refetch: refetchPublicCompanies } = useCompanies();
+  const [companies, setCompanies] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [editingCompanyId, setEditingCompanyId] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -26,9 +32,23 @@ const CompanyManagement = () => {
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
 
-  // Use companies from context - no need to fetch separately
-  const companies = contextCompanies;
-  const isLoading = contextLoading;
+  const loadCompanies = async () => {
+    try {
+      setIsLoading(true);
+      const data = await fetchAdminCompanies();
+      setCompanies(data);
+      setError('');
+    } catch (err) {
+      console.error('Error fetching admin companies:', err);
+      setError(err.response?.data?.message || 'Failed to fetch companies');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
 
   const handleSubmit = async (e, companyId = null) => {
     e.preventDefault();
@@ -46,15 +66,12 @@ const CompanyManagement = () => {
       };
 
       if (companyId) {
-        // Update existing company
-        await httpClient.put(
-          API_ENDPOINTS.COMPANY_BY_ID(companyId),
-          dataToSend
-        );
+        // Update existing company using admin endpoint
+        await updateCompany(companyId, dataToSend);
         setSuccess('Company updated successfully');
       } else {
-        // Create new company
-        await httpClient.post(API_ENDPOINTS.COMPANIES, dataToSend);
+        // Create new company using admin endpoint
+        await createCompany(dataToSend);
         setSuccess('Company created successfully');
       }
 
@@ -63,8 +80,13 @@ const CompanyManagement = () => {
       setEditingCompanyId(null);
       setIsAddingNew(false);
 
-      // Refresh companies data from backend to get latest
-      await refetch();
+      // Refresh companies data from admin endpoint
+      await loadCompanies();
+
+      // Also refresh public context cache if available
+      if (refetchPublicCompanies) {
+        refetchPublicCompanies();
+      }
 
       // Hide success message after 3 seconds
       setTimeout(() => setSuccess(''), 3000);
@@ -87,7 +109,7 @@ const CompanyManagement = () => {
       industry: company.industry || '',
       size: company.size || '',
       rating: company.rating || '',
-      locations: company.locations || '',
+      locations: Array.isArray(company.locations) ? company.locations.join(', ') : (company.locations || ''),
       founded: company.founded || '',
       description: company.description || '',
       employees: company.employees || '',
@@ -118,12 +140,17 @@ const CompanyManagement = () => {
     if (!deleteConfirmation) return;
 
     try {
-      await httpClient.delete(API_ENDPOINTS.COMPANY_BY_ID(deleteConfirmation.id));
+      await deleteCompany(deleteConfirmation.id);
       setSuccess('Company deleted successfully');
       setDeleteConfirmation(null);
 
-      // Refresh companies data from backend to get latest
-      await refetch();
+      // Refresh companies data from admin endpoint
+      await loadCompanies();
+
+      // Also refresh public context cache if available
+      if (refetchPublicCompanies) {
+        refetchPublicCompanies();
+      }
     } catch (err) {
       console.error('Error deleting company:', err);
       setError(err.response?.data?.message || 'Failed to delete company');
