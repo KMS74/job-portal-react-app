@@ -32,7 +32,6 @@ body {
   margin: 0;
   background: var(--app-background);
   color: var(--app-foreground);
-  font-family: "Nunito", system-ui, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

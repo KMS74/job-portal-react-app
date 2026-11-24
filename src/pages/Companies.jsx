@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useCompanies } from '../contexts/CompaniesContext'
 import { useJobsData } from '../contexts/JobsDataContext'
@@ -12,8 +12,9 @@ const Companies = () => {
   const [locationFilter, setLocationFilter] = useState('')
   const [ratingFilter, setRatingFilter] = useState('')
   const [sortBy, setSortBy] = useState('name')
-  const [currentPage, setCurrentPage] = useState(1)
-  const companiesPerPage = 12
+  const COMPANIES_PER_PAGE = 12
+  const [visibleCount, setVisibleCount] = useState(COMPANIES_PER_PAGE)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
 
   // Get unique industries, sizes, and locations for filters
   const industries = [...new Set(companies.map(company => company.industry))].sort()
@@ -63,8 +64,15 @@ const Companies = () => {
     return filtered
   }, [enhancedCompanies, searchTerm, industryFilter, sizeFilter, locationFilter, ratingFilter, sortBy])
 
-  const totalPages = Math.ceil(filteredCompanies.length / companiesPerPage)
-  const paginatedCompanies = filteredCompanies.slice((currentPage - 1) * companiesPerPage, currentPage * companiesPerPage)
+  const displayedCompanies = filteredCompanies.slice(0, visibleCount)
+  const hasMore = visibleCount < filteredCompanies.length
+  const remainingCount = Math.max(0, filteredCompanies.length - visibleCount)
+  const nextBatchCount = Math.min(COMPANIES_PER_PAGE, remainingCount)
+
+  // Reset to first page of results whenever filters or search criteria change
+  useEffect(() => {
+    setVisibleCount(COMPANIES_PER_PAGE)
+  }, [searchTerm, industryFilter, sizeFilter, locationFilter, ratingFilter, sortBy])
 
   const resetFilters = () => {
     setSearchTerm('')
@@ -72,7 +80,19 @@ const Companies = () => {
     setSizeFilter('')
     setLocationFilter('')
     setRatingFilter('')
-    setCurrentPage(1)
+    setVisibleCount(COMPANIES_PER_PAGE)
+  }
+
+  const handleLoadMore = () => {
+    setIsLoadingMore(true)
+    setTimeout(() => {
+      setVisibleCount(prev => prev + COMPANIES_PER_PAGE)
+      setIsLoadingMore(false)
+    }, 250)
+  }
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const renderStars = (rating) => {
@@ -254,150 +274,187 @@ const Companies = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            {filteredCompanies.length} Companies Found
+            {filteredCompanies.length} {filteredCompanies.length === 1 ? 'Company' : 'Companies'} Found
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
-            Showing {((currentPage - 1) * companiesPerPage) + 1}-{Math.min(currentPage * companiesPerPage, filteredCompanies.length)} of {filteredCompanies.length} results
+            {filteredCompanies.length === 0
+              ? 'No companies matching your criteria'
+              : `Showing ${Math.min(visibleCount, filteredCompanies.length)} of ${filteredCompanies.length} companies`}
           </p>
         </div>
 
-        {/* Company Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {paginatedCompanies.map((company, index) => (
-            <Link
-              key={company.name}
-              to={`/companies/${company.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
-              className="group block bg-white dark:bg-gray-800 backdrop-blur-xl rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 p-8 border-2 border-gray-200 dark:border-gray-700 hover:border-primary-400 dark:hover:border-primary-600 transform hover:scale-105 hover:-translate-y-2"
-              style={{ animationDelay: `${index * 100}ms` }}
-            >
-              <div className="text-center mb-6">
-                <div className="mb-4 flex justify-center">
-                  <img
-                    src={company.logo}
-                    alt={`${company.name} logo`}
-                    className="w-16 h-16 object-contain group-hover:scale-110 transition-transform duration-300"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                      e.target.nextSibling.style.display = 'flex';
-                    }}
-                  />
-                  <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-purple-100 dark:from-primary-900/30 dark:to-purple-900/30 rounded-xl flex items-center justify-center text-2xl font-bold text-primary-600 dark:text-primary-400 hidden">
-                    {company.name.charAt(0)}
-                  </div>
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors mb-2">
-                  {company.name}
-                </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">{company.industry}</p>
-                
-                <div className="flex justify-center items-center mb-4">
-                  <div className="flex items-center mr-2">
-                    {renderStars(company.rating)}
-                  </div>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {company.rating.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Company Size</span>
-                  <span className="font-semibold text-gray-900 dark:text-white">{company.size}</span>
-                </div>
-
-                {company.employees && (
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-500 dark:text-gray-400">Employees</span>
-                    <span className="font-semibold text-gray-900 dark:text-white">
-                      {company.employees.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Open Jobs</span>
-                  <span className="font-semibold text-primary-600 dark:text-primary-400">
-                    {company.jobCount} positions
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Founded</span>
-                  <span className="font-semibold text-gray-900 dark:text-white">{company.founded}</span>
-                </div>
-
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">Locations</div>
-                  <div className="flex flex-wrap gap-1">
-                    {company.locations.slice(0, 3).map((location, idx) => (
-                      <span key={idx} className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-lg text-xs">
-                        {location}
-                      </span>
-                    ))}
-                    {company.locations.length > 3 && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        +{company.locations.length - 3} more
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">View Company</span>
-                  <svg className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center mt-12 space-x-2">
+        {filteredCompanies.length === 0 ? (
+          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-3xl border-2 border-gray-200 dark:border-gray-700 p-8 shadow-sm">
+            <div className="text-5xl mb-4">🔍</div>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">No companies found</h3>
+            <p className="text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
+              We couldn't find any companies matching your search criteria. Try adjusting your filters or search keywords.
+            </p>
             <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="px-4 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={resetFilters}
+              className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-semibold transition-colors cursor-pointer"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              const pageNum = Math.max(1, currentPage - 2) + i
-              if (pageNum > totalPages) return null
-              
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`px-4 py-2 rounded-xl font-semibold transition-colors ${
-                    currentPage === pageNum
-                      ? 'bg-primary-600 text-white'
-                      : 'text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              )
-            })}
-
-            <button
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
+              Clear All Filters
             </button>
           </div>
+        ) : (
+          <>
+            {/* Company Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {displayedCompanies.map((company, index) => (
+                <Link
+                  key={company.name}
+                  to={`/companies/${company.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
+                  className="group block bg-white dark:bg-gray-800 backdrop-blur-xl rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 p-8 border-2 border-gray-200 dark:border-gray-700 hover:border-primary-400 dark:hover:border-primary-600 transform hover:scale-105 hover:-translate-y-2"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <div className="text-center mb-6">
+                    <div className="mb-4 flex justify-center">
+                      <img
+                        src={company.logo}
+                        alt={`${company.name} logo`}
+                        className="w-16 h-16 object-contain group-hover:scale-110 transition-transform duration-300"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                      <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-purple-100 dark:from-primary-900/30 dark:to-purple-900/30 rounded-xl flex items-center justify-center text-2xl font-bold text-primary-600 dark:text-primary-400 hidden">
+                        {company.name.charAt(0)}
+                      </div>
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors mb-2">
+                      {company.name}
+                    </h3>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">{company.industry}</p>
+                    
+                    <div className="flex justify-center items-center mb-4">
+                      <div className="flex items-center mr-2">
+                        {renderStars(company.rating)}
+                      </div>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">
+                        {company.rating.toFixed(1)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Company Size</span>
+                      <span className="font-semibold text-gray-900 dark:text-white">{company.size}</span>
+                    </div>
+
+                    {company.employees && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Employees</span>
+                        <span className="font-semibold text-gray-900 dark:text-white">
+                          {company.employees.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Open Jobs</span>
+                      <span className="font-semibold text-primary-600 dark:text-primary-400">
+                        {company.jobCount} positions
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Founded</span>
+                      <span className="font-semibold text-gray-900 dark:text-white">{company.founded}</span>
+                    </div>
+
+                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">Locations</div>
+                      <div className="flex flex-wrap gap-1">
+                        {company.locations.slice(0, 3).map((location, idx) => (
+                          <span key={idx} className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-lg text-xs">
+                            {location}
+                          </span>
+                        ))}
+                        {company.locations.length > 3 && (
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            +{company.locations.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-gray-600 dark:text-gray-400">View Company</span>
+                      <svg className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {/* Load More Section */}
+            <div className="mt-14 flex flex-col items-center text-center">
+              {hasMore ? (
+                <div className="flex flex-col sm:flex-row items-center gap-3">
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={isLoadingMore}
+                    className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white font-semibold rounded-2xl shadow-lg shadow-primary-500/20 hover:shadow-xl hover:shadow-primary-500/30 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {isLoadingMore ? (
+                      <>
+                        <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Loading more...
+                      </>
+                    ) : (
+                      <>
+                        <span>Load More Companies</span>
+                        <span className="px-2 py-0.5 text-xs font-semibold bg-primary-500/40 rounded-full">
+                          +{nextBatchCount}
+                        </span>
+                        <svg className="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </>
+                    )}
+                  </button>
+                  {remainingCount > nextBatchCount && (
+                    <button
+                      onClick={() => setVisibleCount(filteredCompanies.length)}
+                      className="px-5 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-2xl transition-colors cursor-pointer"
+                    >
+                      Show all ({remainingCount} remaining)
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredCompanies.length > COMPANIES_PER_PAGE && (
+                  <div className="flex flex-col items-center gap-3 py-2">
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm font-medium">
+                      <svg className="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>You've reached the end — all {filteredCompanies.length} companies loaded</span>
+                    </div>
+                    <button
+                      onClick={scrollToTop}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                      </svg>
+                      Back to top
+                    </button>
+                  </div>
+                )
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

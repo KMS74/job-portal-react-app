@@ -43,7 +43,7 @@ export const API_ENDPOINTS = {
   CONTACT_BY_ID: (id) => `/contacts/${id}`,
   ADMIN_CONTACTS: "/admin/contacts",
   ADMIN_CONTACTS_SORT: "/admin/contacts/sort",
-  ADMIN_CONTACTS_PAGE: "/admin/contacts/page",
+  ADMIN_CONTACTS_PAGE: "/admin/contacts",
   UPDATE_CONTACT_STATUS: (id) => `/admin/contacts/${id}/status`,
 
   // CSRF token endpoint

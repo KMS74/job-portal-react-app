@@ -1,10 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-family-sans: Inter, Nunito, system-ui, sans-serif;
-  --font-family-heading: Inter, Nunito, system-ui, sans-serif;
-  --default-transition-duration: 300ms;
-  
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --default-transition-duration: 200ms;
+
   --color-primary-50: #eff6ff;
   --color-primary-100: #dbeafe;
   --color-primary-200: #bfdbfe;
@@ -16,100 +15,101 @@
   --color-primary-800: #1e40af;
   --color-primary-900: #1e3a8a;
   --color-primary-950: #172554;
+
+  --animate-fade-in-up: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-scale-in: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fadeIn 0.2s ease-out both;
 }
 
-@variant dark (.dark &);
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* Custom animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-50px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(50px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  from { opacity: 0; transform: scale(0.96) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 body {
-  font-family: var(--font-family-sans);
-  font-feature-settings: "rlig" 1, "calt" 1;
-  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
 }
 
-/* A focused, readable type scale keeps job information easy to scan. */
-h1, h2, h3, h4, h5, h6,
-.font-heading,
-button,
-.btn,
-nav a,
-.logo,
-.brand {
-  font-family: var(--font-family-heading);
-  font-weight: 600;
+/* ---------- Shared UI primitives (usable like any Tailwind utility) ---------- */
+
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
 }
 
-/* Shared interaction affordances */
-button, .btn, input[type="submit"] {
-  border-radius: 10px;
-  transition: all var(--default-transition-duration) ease;
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-primary-600 text-white shadow-sm shadow-primary-600/20 hover:bg-primary-700 dark:bg-primary-500 dark:text-slate-950 dark:hover:bg-primary-400;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+}
+@utility btn-danger-outline {
+  @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40;
 }
 
-button:hover:not(:disabled), .btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+@utility field {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500;
+}
+@utility field-label {
+  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+}
+
+@utility card {
+  @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+}
+@utility card-interactive {
+  @apply card transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg hover:shadow-slate-900/5 dark:hover:border-primary-700;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+@utility chip-neutral {
+  @apply chip bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300;
+}
+@utility chip-primary {
+  @apply chip bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300;
+}
+@utility chip-success {
+  @apply chip bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300;
+}
+@utility chip-warning {
+  @apply chip bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300;
+}
+@utility chip-danger {
+  @apply chip bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300;
+}
+
+@utility eyebrow {
+  @apply text-sm font-semibold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-400;
+}
+@utility section-title {
+  @apply text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white;
+}
+@utility section-subtitle {
+  @apply mt-3 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg dark:text-slate-400;
+}
+
+@utility skeleton {
+  @apply animate-pulse rounded-lg bg-slate-200/80 dark:bg-slate-800;
 }
 
 .hero-grid {
@@ -120,46 +120,4 @@ button:hover:not(:disabled), .btn:hover {
 
 .dark .hero-grid {
   background-image: linear-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.07) 1px, transparent 1px);
-}
-
-/* Smooth scrolling for all elements */
-* {
-  scroll-behavior: smooth;
-}
-
-/* Add gradient text shimmer effect */
-.gradient-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--color-primary-600),
-    var(--color-primary-400),
-    var(--color-primary-600)
-  );
-  background-size: 200% 100%;
-  animation: shimmer 2s ease-in-out infinite;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Floating animation for background elements */
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-/* Staggered animation delays */
-.animate-fadeInUp {
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-
-.animate-slideInLeft {
-  animation: slideInLeft 0.8s ease-out forwards;
-}
-
-.animate-slideInRight {
-  animation: slideInRight 0.8s ease-out forwards;
-}
-
-.animate-scaleIn {
-  animation: scaleIn 0.6s ease-out forwards;
 }

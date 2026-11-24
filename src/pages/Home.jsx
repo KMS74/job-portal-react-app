@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight, UserRoundPen } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Hero from '../components/Hero'
 import JobsSection from '../components/JobsSection'
@@ -13,35 +14,27 @@ const Home = () => {
       
       {/* Profile Completion Banner for Job Seekers */}
       {isJobSeeker && !user?.profileComplete && (
-        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border-l-4 border-orange-400 py-6 px-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="text-orange-400">
-                    <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L12.732 4.5c-.77-.833-2.186-.833-2.954 0L2.857 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="ml-4">
-                  <h3 className="text-lg font-semibold text-orange-800">
-                    Complete Your Profile to Start Applying
-                  </h3>
-                  <p className="text-orange-600">
-                    Add your resume, skills, and experience to unlock job applications and get discovered by employers.
-                  </p>
-                </div>
-              </div>
-              <div className="flex-shrink-0">
-                <Link
-                  to="/profile"
-                  className="bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-xl font-semibold transition-colors shadow-lg"
-                >
-                  Complete Profile
-                </Link>
+        <div className="container-page -mt-6 relative z-10 mb-10">
+          <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/60 dark:bg-amber-950/30">
+            <div className="flex items-start gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+                <UserRoundPen className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="font-semibold text-amber-900 dark:text-amber-100">
+                  Complete your profile to start applying
+                </h2>
+                <p className="mt-0.5 text-sm text-amber-800/80 dark:text-amber-200/80">
+                  Add your resume, skills, and experience to unlock applications and get discovered by employers.
+                </p>
               </div>
             </div>
+            <Link
+              to="/profile"
+              className="btn shrink-0 bg-amber-600 text-white hover:bg-amber-700"
+            >
+              Complete profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       )}

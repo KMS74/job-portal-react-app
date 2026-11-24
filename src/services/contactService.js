@@ -135,16 +135,15 @@ export const fetchContactById = async (id) => {
 };
 
 /**
- * Update contact status (admin functionality - future use)
+ * Close a contact message (admin functionality)
  * Uses default API version (1.0) via httpClient interceptor
  *
  * @param {number} id - Contact ID
- * @param {string} status - New status (NEW, IN_PROGRESS, RESOLVED, CLOSED)
- * @returns {Promise<Object>} Updated contact record
+ * @returns {Promise<Object>} API response confirming the contact was closed
  */
-export const updateContactStatus = async (id, status) => {
+export const updateContactStatus = async (id) => {
   try {
-    const response = await httpClient.patch(API_ENDPOINTS.CONTACT_BY_ID(id), { status });
+    const response = await httpClient.patch(API_ENDPOINTS.UPDATE_CONTACT_STATUS(id));
     return response.data;
   } catch (error) {
     console.error('Error updating contact status:', error);

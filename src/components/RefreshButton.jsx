@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useJobsData } from '../contexts/JobsDataContext';
 import { useCompanies } from '../contexts/CompaniesContext';
 
@@ -33,46 +34,25 @@ const RefreshButton = ({ showLabel = true, className = '' }) => {
 
   const isLoading = jobsLoading || companiesLoading || isRefreshing;
 
+  const age = formatCacheAge();
+
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex items-center gap-3 ${className}`}>
+      {showLabel && !isLoading && (
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          {age === 'Never updated' ? 'Not synced yet' : `Updated ${age}`}
+        </span>
+      )}
       <button
         onClick={handleRefresh}
         disabled={isLoading}
-        className={`
-          inline-flex items-center gap-2 px-4 py-2 rounded-lg
-          font-medium transition-all duration-200
-          ${isLoading
-            ? 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-            : 'bg-primary-600 hover:bg-primary-700 text-white shadow-md hover:shadow-lg active:scale-95'
-          }
-        `}
-        title={`Last updated: ${formatCacheAge()}`}
+        className="btn-secondary px-3 py-2"
+        title={`Last updated: ${age}`}
+        aria-label="Refresh jobs and companies"
       >
-        <svg
-          className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-          />
-        </svg>
-        {showLabel && (
-          <span className="hidden sm:inline">
-            {isLoading ? 'Refreshing...' : 'Refresh'}
-          </span>
-        )}
+        <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+        {showLabel && <span className="hidden sm:inline">{isLoading ? 'Refreshing…' : 'Refresh'}</span>}
       </button>
-
-      {showLabel && !isLoading && (
-        <span className="text-xs text-gray-500 dark:text-gray-400">
-          Updated {formatCacheAge()}
-        </span>
-      )}
     </div>
   );
 };

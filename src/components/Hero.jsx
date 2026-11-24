@@ -41,12 +41,12 @@ const Hero = () => {
               <label className="group flex min-w-0 items-center gap-3 rounded-xl px-3 py-3.5 transition-colors focus-within:bg-primary-50 dark:focus-within:bg-primary-950/30">
                 <Search className="h-5 w-5 shrink-0 text-slate-400 group-focus-within:text-primary-600" aria-hidden="true" />
                 <span className="sr-only">Job title, skill, or company</span>
-                <input type="search" value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} placeholder="Job title, skill, or company" className="min-w-0 flex-1 bg-transparent text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" />
+                <input type="search" value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} placeholder="Job title or skill" className="min-w-0 flex-1 bg-transparent text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" />
               </label>
               <label className="group flex min-w-0 items-center gap-3 rounded-xl border-y border-slate-100 px-3 py-3.5 transition-colors focus-within:bg-primary-50 lg:border-x lg:border-y-0 dark:border-slate-800 dark:focus-within:bg-primary-950/30">
                 <MapPin className="h-5 w-5 shrink-0 text-slate-400 group-focus-within:text-primary-600" aria-hidden="true" />
                 <span className="sr-only">Location</span>
-                <input type="search" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="City, state, or remote" className="min-w-0 flex-1 bg-transparent text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" />
+                <input type="search" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="City or remote" className="min-w-0 flex-1 bg-transparent text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" />
               </label>
               <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-primary-600/20 transition hover:bg-primary-700 focus-visible:outline-primary-600">
                 <Search className="h-5 w-5" aria-hidden="true" /> Search jobs

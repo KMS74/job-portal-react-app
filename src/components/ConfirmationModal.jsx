@@ -1,4 +1,28 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { AlertTriangle, CheckCircle2, Info, Trash2 } from 'lucide-react';
+
+const variants = {
+  info: {
+    Icon: Info,
+    iconWrap: 'bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400',
+    confirmBtn: 'bg-primary-600 hover:bg-primary-700',
+  },
+  warning: {
+    Icon: AlertTriangle,
+    iconWrap: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+    confirmBtn: 'bg-amber-600 hover:bg-amber-700',
+  },
+  danger: {
+    Icon: Trash2,
+    iconWrap: 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400',
+    confirmBtn: 'bg-red-600 hover:bg-red-700',
+  },
+  success: {
+    Icon: CheckCircle2,
+    iconWrap: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+    confirmBtn: 'bg-emerald-600 hover:bg-emerald-700',
+  },
+};
 
 const ConfirmationModal = ({
   isOpen,
@@ -8,93 +32,62 @@ const ConfirmationModal = ({
   message,
   confirmText = 'Confirm',
   cancelText = 'Cancel',
-  type = 'info' // 'info', 'warning', 'danger', 'success'
+  type = 'info', // 'info', 'warning', 'danger', 'success'
 }) => {
-  // Close modal on ESC key
+  const titleId = useId();
+  const messageId = useId();
+  const cancelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Close on Escape, lock page scroll, and move focus into the dialog (restored on close).
   useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement;
     const handleEsc = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'hidden';
-    }
+    window.addEventListener('keydown', handleEsc);
+    document.body.style.overflow = 'hidden';
+    cancelRef.current?.focus();
     return () => {
       window.removeEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
+      previouslyFocused?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const getTypeStyles = () => {
-    switch (type) {
-      case 'warning':
-        return {
-          icon: '⚠️',
-          iconBg: 'bg-yellow-100 dark:bg-yellow-900/30',
-          iconColor: 'text-yellow-600 dark:text-yellow-400',
-          confirmBtn: 'bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-800'
-        };
-      case 'danger':
-        return {
-          icon: '🗑️',
-          iconBg: 'bg-red-100 dark:bg-red-900/30',
-          iconColor: 'text-red-600 dark:text-red-400',
-          confirmBtn: 'bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800'
-        };
-      case 'success':
-        return {
-          icon: '✓',
-          iconBg: 'bg-green-100 dark:bg-green-900/30',
-          iconColor: 'text-green-600 dark:text-green-400',
-          confirmBtn: 'bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800'
-        };
-      default: // info
-        return {
-          icon: 'ℹ️',
-          iconBg: 'bg-primary-100 dark:bg-primary-900/30',
-          iconColor: 'text-primary-600 dark:text-primary-400',
-          confirmBtn: 'bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-700 hover:to-purple-700'
-        };
-    }
-  };
-
-  const styles = getTypeStyles();
+  const { Icon, iconWrap, confirmBtn } = variants[type] || variants.info;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center">
+      <div className="animate-fade-in absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
 
-      {/* Modal */}
-      <div className="relative bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-md w-full p-8 transform transition-all animate-scale-in">
-        {/* Icon */}
-        <div className={`mx-auto w-16 h-16 rounded-full ${styles.iconBg} flex items-center justify-center mb-6`}>
-          <span className={`text-3xl ${styles.iconColor}`}>
-            {styles.icon}
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        className="animate-scale-in relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex gap-4">
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconWrap}`}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
+          <div>
+            <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white">
+              {title}
+            </h2>
+            <p id={messageId} className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+              {message}
+            </p>
+          </div>
         </div>
 
-        {/* Title */}
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white text-center mb-4">
-          {title}
-        </h3>
-
-        {/* Message */}
-        <p className="text-gray-600 dark:text-gray-400 text-center mb-8">
-          {message}
-        </p>
-
-        {/* Buttons */}
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 px-6 py-3 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button ref={cancelRef} onClick={onClose} className="btn-secondary">
             {cancelText}
           </button>
           <button
@@ -102,7 +95,7 @@ const ConfirmationModal = ({
               onConfirm();
               onClose();
             }}
-            className={`flex-1 px-6 py-3 text-white rounded-xl font-semibold transition-colors ${styles.confirmBtn}`}
+            className={`btn text-white ${confirmBtn}`}
           >
             {confirmText}
           </button>

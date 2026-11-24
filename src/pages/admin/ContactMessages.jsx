@@ -1,10 +1,35 @@
 import { useState, useEffect } from "react";
-import { useTheme } from "../../context/ThemeContext";
 import httpClient from "../../config/httpClient";
 import { API_ENDPOINTS } from "../../config/api";
+import { updateContactStatus } from "../../services/contactService";
+
+const ContactStatusChip = ({ status, onClose }) => {
+  const isNew = status === "NEW";
+
+  if (isNew) {
+    return (
+      <button
+        type="button"
+        onClick={onClose}
+        className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 dark:focus:ring-offset-gray-800"
+        title="Mark message as closed"
+        aria-label="Mark new message as closed"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+        NEW
+      </button>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+      <span className="h-1.5 w-1.5 rounded-full bg-gray-500 dark:bg-gray-400" />
+      {status === "CLOSED" ? "CLOSED" : status || "UNKNOWN"}
+    </span>
+  );
+};
 
 const ContactMessages = () => {
-  const { theme } = useTheme();
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedMessageId, setExpandedMessageId] = useState(null);
@@ -39,7 +64,7 @@ const ContactMessages = () => {
       console.log("Auth token exists:", !!token);
       console.log(
         "Auth token value:",
-        token ? token.substring(0, 20) + "..." : "null"
+        token ? token.substring(0, 20) + "..." : "null",
       );
       console.log("User string:", userStr);
       console.log("User object:", user);
@@ -56,11 +81,10 @@ const ContactMessages = () => {
 
       const response = await httpClient.get(API_ENDPOINTS.ADMIN_CONTACTS_PAGE, {
         params: {
-          pageNumber: pageNumber,
-          pageSize: pageSize,
-          sortBy: sortBy,
-          sortDir: sortDir
-        }
+          page: pageNumber,
+          size: pageSize,
+          sort: `${sortBy},${sortDir}`,
+        },
       });
 
       // Check if we got HTML instead of JSON (authentication failed)
@@ -69,7 +93,7 @@ const ContactMessages = () => {
         response.data.includes("<!DOCTYPE html>")
       ) {
         console.error(
-          "Received HTML login page instead of JSON - authentication failed"
+          "Received HTML login page instead of JSON - authentication failed",
         );
         setError("Authentication failed. Please login again.");
         setMessages([]);
@@ -81,7 +105,9 @@ const ContactMessages = () => {
 
       // The backend returns a Page object with pagination info
       const pageData = response.data;
-      const contactsData = Array.isArray(pageData.content) ? pageData.content : [];
+      const contactsData = Array.isArray(pageData.content)
+        ? pageData.content
+        : [];
 
       console.log("Fetched contacts count:", contactsData.length);
       console.log("Total elements:", pageData.totalElements);
@@ -121,9 +147,7 @@ const ContactMessages = () => {
     if (!messageToClose) return;
 
     try {
-      await httpClient.patch(
-        API_ENDPOINTS.UPDATE_CONTACT_STATUS(messageToClose)
-      );
+      await updateContactStatus(messageToClose);
 
       // Refresh the entire table by fetching fresh data from the server
       await fetchMessages();
@@ -290,8 +314,8 @@ const ContactMessages = () => {
             </div>
 
             <div className="ml-auto text-sm text-gray-600 dark:text-gray-400">
-              Showing <span className="font-semibold">{messages.length}</span> of{" "}
-              <span className="font-semibold">{totalElements}</span> messages
+              Showing <span className="font-semibold">{messages.length}</span>{" "}
+              of <span className="font-semibold">{totalElements}</span> messages
             </div>
           </div>
         </div>
@@ -328,16 +352,13 @@ const ContactMessages = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Date
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Actions
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                   {messages.length === 0 ? (
                     <tr>
                       <td
-                        colSpan="8"
+                        colSpan="7"
                         className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
                       >
                         No contact messages found
@@ -371,30 +392,15 @@ const ContactMessages = () => {
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <span
-                              className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                message.status === "OPEN"
-                                  ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                                  : "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400"
-                              }`}
-                            >
-                              {message.status}
-                            </span>
+                            <ContactStatusChip
+                              status={message.status}
+                              onClose={(event) =>
+                                handleCloseMessage(message.id, event)
+                              }
+                            />
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {formatDate(message.createdAt)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            {message.status === "OPEN" && (
-                              <button
-                                onClick={(e) =>
-                                  handleCloseMessage(message.id, e)
-                                }
-                                className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition-all duration-300 shadow-sm hover:shadow-md"
-                              >
-                                Close
-                              </button>
-                            )}
                           </td>
                         </tr>
                         {expandedMessageId === message.id && (
@@ -402,7 +408,7 @@ const ContactMessages = () => {
                             key={`${message.id}-details`}
                             className="bg-gray-50 dark:bg-gray-700/50"
                           >
-                            <td colSpan="8" className="px-6 py-4">
+                            <td colSpan="7" className="px-6 py-4">
                               <div className="space-y-4">
                                 <div className="grid grid-cols-2 gap-4">
                                   <div>
@@ -439,15 +445,7 @@ const ContactMessages = () => {
                                       Status
                                     </label>
                                     <p className="text-gray-900 dark:text-white">
-                                      <span
-                                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                          message.status === "OPEN"
-                                            ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                                            : "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400"
-                                        }`}
-                                      >
-                                        {message.status}
-                                      </span>
+                                      <ContactStatusChip status={message.status} />
                                     </p>
                                   </div>
                                 </div>
@@ -497,8 +495,8 @@ const ContactMessages = () => {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   {/* Page Info */}
                   <div className="text-sm text-gray-700 dark:text-gray-300">
-                    Page <span className="font-semibold">{pageNumber + 1}</span> of{" "}
-                    <span className="font-semibold">{totalPages}</span>
+                    Page <span className="font-semibold">{pageNumber + 1}</span>{" "}
+                    of <span className="font-semibold">{totalPages}</span>
                   </div>
 
                   {/* Pagination Buttons */}
@@ -513,8 +511,18 @@ const ContactMessages = () => {
                           : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
                       }`}
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M11 19l-7-7 7-7m8 14l-7-7 7-7"
+                        />
                       </svg>
                     </button>
 
@@ -528,8 +536,18 @@ const ContactMessages = () => {
                           : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
                       }`}
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 19l-7-7 7-7"
+                        />
                       </svg>
                     </button>
 
@@ -537,8 +555,14 @@ const ContactMessages = () => {
                     {(() => {
                       const pages = [];
                       const maxPagesToShow = 5;
-                      let startPage = Math.max(0, pageNumber - Math.floor(maxPagesToShow / 2));
-                      let endPage = Math.min(totalPages - 1, startPage + maxPagesToShow - 1);
+                      let startPage = Math.max(
+                        0,
+                        pageNumber - Math.floor(maxPagesToShow / 2),
+                      );
+                      let endPage = Math.min(
+                        totalPages - 1,
+                        startPage + maxPagesToShow - 1,
+                      );
 
                       if (endPage - startPage < maxPagesToShow - 1) {
                         startPage = Math.max(0, endPage - maxPagesToShow + 1);
@@ -556,7 +580,7 @@ const ContactMessages = () => {
                             }`}
                           >
                             {i + 1}
-                          </button>
+                          </button>,
                         );
                       }
                       return pages;
@@ -572,8 +596,18 @@ const ContactMessages = () => {
                           : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
                       }`}
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
                       </svg>
                     </button>
 
@@ -587,8 +621,18 @@ const ContactMessages = () => {
                           : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
                       }`}
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 5l7 7-7 7M5 5l7 7-7 7"
+                        />
                       </svg>
                     </button>
                   </div>

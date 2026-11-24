@@ -1,410 +1,244 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  BriefcaseBusiness,
+  Building2,
+  ChevronDown,
+  FileText,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  Moon,
+  PlusCircle,
+  Sun,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { useJobs } from "../context/JobContext";
 
+const primaryLinks = [
+  { to: "/jobs", label: "Find Jobs" },
+  { to: "/companies", label: "Companies" },
+  { to: "/contact", label: "Contact" },
+];
+
+const navLinkClass = ({ isActive }) =>
+  `rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+    isActive
+      ? "bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+  }`;
+
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef(null);
   const { theme, toggleTheme } = useTheme();
   const { user, logout, isAuthenticated, isEmployer, isJobSeeker, isAdmin } = useAuth();
   const { totalAppliedJobs, totalSavedJobs, totalPostedJobs } = useJobs();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isActive = (path) => location.pathname === path;
+  // Close any open menu when the route changes.
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setShowUserMenu(false);
+  }, [location.pathname]);
+
+  // Close the user menu on outside click or Escape.
+  useEffect(() => {
+    if (!showUserMenu && !isMenuOpen) return;
+    const handlePointer = (event) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setShowUserMenu(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        setShowUserMenu(false);
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [showUserMenu, isMenuOpen]);
 
   const handleLogout = () => {
     logout();
     setShowUserMenu(false);
+    setIsMenuOpen(false);
     navigate("/", { replace: true });
   };
 
+  const roleLabel = isAdmin ? "Admin" : isEmployer ? "Employer" : "Job Seeker";
+  const roleChip = isAdmin ? "chip-danger" : isEmployer ? "chip-warning" : "chip-primary";
+  const subtitle = isEmployer ? user?.company : user?.title;
+  const initial = user?.name?.charAt(0).toUpperCase() || "?";
+
+  // Role-specific account links, shared by the desktop dropdown and mobile menu.
+  const accountLinks = [
+    ...(isJobSeeker
+      ? [
+          { to: "/profile", label: "My Profile", icon: User },
+          { to: "/applied-jobs", label: "Applied Jobs", icon: FileText, count: totalAppliedJobs },
+          { to: "/saved-jobs", label: "Saved Jobs", icon: Heart, count: totalSavedJobs },
+        ]
+      : []),
+    ...(isEmployer
+      ? [
+          { to: "/post-job", label: "Post a Job", icon: PlusCircle },
+          { to: "/employer/jobs", label: "My Job Postings", icon: BriefcaseBusiness, count: totalPostedJobs },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
+          { to: "/admin/companies", label: "Companies", icon: Building2 },
+          { to: "/admin/employers", label: "Employers", icon: Users },
+          { to: "/admin/contact-messages", label: "Contact Messages", icon: Mail },
+        ]
+      : []),
+  ];
+
+  const renderAccountLink = (link) => {
+    const { to, label, icon: Icon, count } = link;
+    return (
+    <Link
+      key={to}
+      to={to}
+      role="menuitem"
+      className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        location.pathname === to
+          ? "bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+          : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      }`}
+    >
+      <span className="flex items-center gap-3">
+        <Icon className="h-4 w-4 opacity-70" aria-hidden="true" />
+        {label}
+      </span>
+      {count > 0 && <span className="chip-neutral px-2 py-0.5">{count}</span>}
+    </Link>
+  );
+  };
+
+  const themeLabel = `Switch to ${theme === "dark" ? "light" : "dark"} theme`;
+  const ThemeIcon = theme === "dark" ? Sun : Moon;
+
+  const avatar = (size = "h-8 w-8 text-sm") => (
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-primary-600 font-bold text-white`}>
+      {initial}
+    </span>
+  );
+
   return (
-    <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[4.5rem] items-center justify-between">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <Link to="/" className="block">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary-600 to-purple-600 blur-lg opacity-20 rounded-lg"></div>
-                  <h1 className="relative text-2xl font-extrabold tracking-tight bg-gradient-to-r from-primary-600 via-primary-700 to-purple-700 bg-clip-text text-transparent">
-                    JobPortal
-                  </h1>
-                </div>
-              </Link>
-            </div>
-            <div className="hidden md:block">
-              <div className="ml-12 flex items-center space-x-1">
-                <Link
-                  to="/jobs"
-                  className={`relative group px-4 py-3 text-sm font-semibold transition-all duration-300 ${
-                    isActive("/jobs")
-                      ? "text-primary-600 dark:text-primary-400"
-                      : "text-gray-900 dark:text-gray-100 hover:text-primary-600 dark:hover:text-primary-400"
-                  }`}
-                >
-                  <span className="relative z-10">Find Jobs</span>
-                  <div
-                    className={`absolute inset-0 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-xl transition-all duration-300 transform group-hover:scale-105 ${
-                      isActive("/jobs")
-                        ? "opacity-100"
-                        : "opacity-0 group-hover:opacity-100"
-                    }`}
-                  ></div>
-                </Link>
-                <Link
-                  to="/companies"
-                  className={`relative group px-4 py-3 text-sm font-semibold transition-all duration-300 ${
-                    isActive("/companies")
-                      ? "text-primary-600 dark:text-primary-400"
-                      : "text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400"
-                  }`}
-                >
-                  <span className="relative z-10">Companies</span>
-                  <div
-                    className={`absolute inset-0 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-xl transition-all duration-300 transform group-hover:scale-105 ${
-                      isActive("/companies")
-                        ? "opacity-100"
-                        : "opacity-0 group-hover:opacity-100"
-                    }`}
-                  ></div>
-                </Link>
-              </div>
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+      <nav className="container-page" aria-label="Main">
+        <div className="flex h-16 items-center justify-between gap-4">
+          <div className="flex items-center gap-8">
+            <Link to="/" className="flex items-center gap-2" aria-label="JobPortal home">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm shadow-primary-600/30">
+                <BriefcaseBusiness className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
+                Job<span className="text-primary-600 dark:text-primary-400">Portal</span>
+              </span>
+            </Link>
+            <div className="hidden items-center gap-1 md:flex">
+              {primaryLinks.map((link) => (
+                <NavLink key={link.to} to={link.to} className={navLinkClass}>
+                  {link.label}
+                </NavLink>
+              ))}
             </div>
           </div>
 
-          <div className="hidden md:block">
-            <div className="ml-4 flex items-center md:ml-6 space-x-3">
-              <button
-                onClick={toggleTheme}
-                className="relative group p-3 rounded-xl text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-all duration-300 transform hover:scale-110"
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                <div className="relative z-10">
-                  {theme === "dark" ? (
-                    <svg
-                      className="w-5 h-5 transition-transform duration-300 group-hover:rotate-180"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="w-5 h-5 transition-transform duration-300 group-hover:rotate-180"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-                      />
-                    </svg>
-                  )}
-                </div>
-              </button>
+          <div className="hidden items-center gap-2 md:flex">
+            <button onClick={toggleTheme} className="btn-ghost p-2.5" aria-label={themeLabel} title={themeLabel}>
+              <ThemeIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
 
-              {isAuthenticated ? (
-                <div className="relative">
-                  <button
-                    onClick={() => setShowUserMenu(!showUserMenu)}
-                    className="flex items-center space-x-3 px-4 py-2 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-xl hover:from-primary-100 hover:to-purple-100 dark:hover:from-primary-800/30 dark:hover:to-purple-800/30 transition-all duration-300"
+            {isAuthenticated ? (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  onClick={() => setShowUserMenu((open) => !open)}
+                  className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  aria-haspopup="menu"
+                  aria-expanded={showUserMenu}
+                >
+                  {avatar()}
+                  <span className="max-w-[10rem] text-left">
+                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</span>
+                    {subtitle && <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{subtitle}</span>}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform ${showUserMenu ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {showUserMenu && (
+                  <div
+                    role="menu"
+                    className="animate-scale-in absolute right-0 mt-2 w-72 origin-top-right rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900"
                   >
-                    <div className="w-8 h-8 bg-gradient-to-r from-primary-600 to-purple-600 rounded-full flex items-center justify-center">
-                      <span className="text-white font-semibold text-sm">
-                        {user.name?.charAt(0).toUpperCase()}
-                      </span>
+                    <div className="flex items-center gap-3 px-3 py-3">
+                      {avatar("h-10 w-10")}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
+                      </div>
+                      <span className={`${roleChip} ml-auto shrink-0`}>{roleLabel}</span>
                     </div>
-                    <div className="text-left">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {user.name}
+                    {accountLinks.length > 0 && (
+                      <div className="border-t border-slate-100 py-2 dark:border-slate-800">
+                        {accountLinks.map(renderAccountLink)}
                       </div>
-                      <div className="text-xs text-primary-600 dark:text-primary-400">
-                        {isEmployer ? user.company : user.title}
-                      </div>
-                    </div>
-                    <svg
-                      className="w-4 h-4 text-gray-600 dark:text-gray-300"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-
-                  {showUserMenu && (
-                    <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
-                      <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                          {user.name}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {user.email}
-                        </p>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${
-                            isAdmin
-                              ? "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                              : isEmployer
-                              ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
-                              : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                          }`}
-                        >
-                          {isAdmin ? "Admin" : isEmployer ? "Employer" : "Job Seeker"}
-                        </span>
-                      </div>
-
-                      {isJobSeeker && (
-                        <div className="py-2 border-b border-gray-200 dark:border-gray-700">
-                          <Link
-                            to="/profile"
-                            className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <svg
-                              className="w-4 h-4 mr-3"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                              />
-                            </svg>
-                            My Profile
-                          </Link>
-                          <Link
-                            to="/applied-jobs"
-                            className="flex items-center justify-between px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <span className="flex items-center">
-                              <svg
-                                className="w-4 h-4 mr-3"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                />
-                              </svg>
-                              Applied Jobs
-                            </span>
-                            {totalAppliedJobs > 0 && (
-                              <span className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 text-xs px-2 py-0.5 rounded-full">
-                                {totalAppliedJobs}
-                              </span>
-                            )}
-                          </Link>
-                          <Link
-                            to="/saved-jobs"
-                            className="flex items-center justify-between px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <span className="flex items-center">
-                              <svg
-                                className="w-4 h-4 mr-3"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                                />
-                              </svg>
-                              Saved Jobs
-                            </span>
-                            {totalSavedJobs > 0 && (
-                              <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 text-xs px-2 py-0.5 rounded-full">
-                                {totalSavedJobs}
-                              </span>
-                            )}
-                          </Link>
-                        </div>
-                      )}
-
-                      {isEmployer && (
-                        <div className="py-2 border-b border-gray-200 dark:border-gray-700">
-                          <Link
-                            to="/post-job"
-                            className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <svg
-                              className="w-4 h-4 mr-3"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                              />
-                            </svg>
-                            Post New Job
-                          </Link>
-                          <Link
-                            to="/employer/jobs"
-                            className="flex items-center justify-between px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <span className="flex items-center">
-                              <svg
-                                className="w-4 h-4 mr-3"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2-2v2m8 0V6a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2V6"
-                                />
-                              </svg>
-                              My Job Postings
-                            </span>
-                            {totalPostedJobs > 0 && (
-                              <span className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 text-xs px-2 py-0.5 rounded-full">
-                                {totalPostedJobs}
-                              </span>
-                            )}
-                          </Link>
-                        </div>
-                      )}
-
-                      {isAdmin && (
-                        <div className="py-2 border-b border-gray-200 dark:border-gray-700">
-                          <Link
-                            to="/admin/companies"
-                            className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <svg
-                              className="w-4 h-4 mr-3"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                              />
-                            </svg>
-                            Company Management
-                          </Link>
-                          <Link
-                            to="/admin/employers"
-                            className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <svg
-                              className="w-4 h-4 mr-3"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                              />
-                            </svg>
-                            Employer Management
-                          </Link>
-                          <Link
-                            to="/admin/contact-messages"
-                            className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                            onClick={() => setShowUserMenu(false)}
-                          >
-                            <svg
-                              className="w-4 h-4 mr-3"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                              />
-                            </svg>
-                            Contact Messages
-                          </Link>
-                        </div>
-                      )}
-
+                    )}
+                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
                       <button
+                        role="menuitem"
                         onClick={handleLogout}
-                        className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                       >
-                        Sign Out
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        Sign out
                       </button>
                     </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="relative group px-5 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-all duration-300 rounded-xl"
-                  >
-                    <span className="relative z-10">Log In</span>
-                    <div className="absolute inset-0 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="relative group overflow-hidden bg-gradient-to-r from-primary-600 via-primary-700 to-purple-700 hover:from-primary-700 hover:via-primary-800 hover:to-purple-800 text-white px-7 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg shadow-primary-500/25"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <span className="relative z-10">Sign Up</span>
-                  </Link>
-                </>
-              )}
-            </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link to="/login" className="btn-ghost">Log in</Link>
+                <Link to="/register" className="btn-primary">Sign up</Link>
+              </>
+            )}
           </div>
 
-          <div className="md:hidden">
+          <div className="flex items-center gap-1 md:hidden">
+            <button onClick={toggleTheme} className="btn-ghost p-2.5" aria-label={themeLabel}>
+              <ThemeIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              aria-label="Toggle navigation menu"
+              onClick={() => setIsMenuOpen((open) => !open)}
+              className="btn-ghost p-2.5"
+              aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-navigation"
             >
@@ -414,84 +248,44 @@ const Navbar = () => {
         </div>
 
         {isMenuOpen && (
-          <div id="mobile-navigation" className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-              <Link
-                to="/jobs"
-                className="text-gray-900 dark:text-gray-100 hover:text-primary-600 dark:hover:text-primary-400 block px-3 py-2 text-base font-medium transition-colors"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Find Jobs
-              </Link>
-              <Link
-                to="/companies"
-                className="text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 block px-3 py-2 text-base font-medium transition-colors"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Companies
-              </Link>
+          <div id="mobile-navigation" className="animate-fade-in border-t border-slate-200 py-4 md:hidden dark:border-slate-800">
+            <div className="space-y-1">
+              {primaryLinks.map((link) => (
+                <NavLink key={link.to} to={link.to} className={(state) => `block ${navLinkClass(state)} text-base`}>
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
 
-              {isAuthenticated ? (
-                <div className="px-3 py-2">
-                  <div className="flex items-center space-x-3 p-3 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/20 dark:to-purple-900/20 rounded-lg">
-                    <div className="w-10 h-10 bg-gradient-to-r from-primary-600 to-purple-600 rounded-full flex items-center justify-center">
-                      <span className="text-white font-semibold">
-                        {user.name?.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {user.name}
-                      </div>
-                      <div className="text-xs text-primary-600 dark:text-primary-400">
-                        {isEmployer ? user.company : user.title}
-                      </div>
-                    </div>
+            {isAuthenticated ? (
+              <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <div className="mb-3 flex items-center gap-3 px-3">
+                  {avatar("h-10 w-10")}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{subtitle || user.email}</p>
                   </div>
-                  <button
-                    onClick={() => {
-                      logout();
-                      setIsMenuOpen(false);
-                      navigate("/", { replace: true });
-                    }}
-                    className="w-full text-left px-3 py-2 mt-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors text-base font-medium"
-                  >
-                    Sign Out
-                  </button>
+                  <span className={`${roleChip} ml-auto`}>{roleLabel}</span>
                 </div>
-              ) : (
-                <div className="flex items-center space-x-4 px-3 py-2">
-                  <Link
-                    to="/login"
-                    className="text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 text-base font-medium transition-colors"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Log In
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Sign Up
-                  </Link>
-                </div>
-              )}
-
-              <div className="px-3 py-2">
+                <div className="space-y-1">{accountLinks.map(renderAccountLink)}</div>
                 <button
-                  onClick={toggleTheme}
-                  className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                  aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+                  onClick={handleLogout}
+                  className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                 >
-                  {theme === "dark" ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sign out
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <Link to="/login" className="btn-secondary">Log in</Link>
+                <Link to="/register" className="btn-primary">Sign up</Link>
+              </div>
+            )}
           </div>
         )}
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 };
 
