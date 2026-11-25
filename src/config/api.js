@@ -52,7 +52,8 @@ export const API_ENDPOINTS = {
   CSRF_TOKEN: "/csrf-token",
 
   // Admin User Management endpoints
-  SEARCH_USER_BY_EMAIL: "/admin/users",
+  ADMIN_USERS: "/admin/users",
+  SEARCH_USER_BY_EMAIL: "/admin/users/search",
   ELEVATE_TO_EMPLOYER: (userId) => `/admin/users/${userId}/elevate-employer`,
   ASSIGN_COMPANY_TO_EMPLOYER: (userId) => `/admin/users/${userId}/company`,
 

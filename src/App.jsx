@@ -26,6 +26,7 @@ import Dashboard from "./pages/admin/Dashboard";
 import CompanyManagement from "./pages/admin/CompanyManagement";
 import EmployerManagement from "./pages/admin/EmployerManagement";
 import ContactMessages from "./pages/admin/ContactMessages";
+import UserManagement from "./pages/admin/UserManagement";
 
 function App() {
   return (
@@ -126,6 +127,14 @@ function App() {
                     element={
                       <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
                         <ContactMessages />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="admin/users"
+                    element={
+                      <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+                        <UserManagement />
                       </ProtectedRoute>
                     }
                   />

@@ -102,8 +102,9 @@ const Navbar = () => {
     ...(isAdmin
       ? [
           { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
+          { to: "/admin/users", label: "Users", icon: Users },
           { to: "/admin/companies", label: "Companies", icon: Building2 },
-          { to: "/admin/employers", label: "Employers", icon: Users },
+          { to: "/admin/employers", label: "Employers", icon: BriefcaseBusiness },
           { to: "/admin/contact-messages", label: "Contact Messages", icon: Mail },
         ]
       : []),
