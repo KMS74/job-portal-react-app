@@ -1,56 +1,78 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { useJobsData } from '../contexts/JobsDataContext';
 import httpClient from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
 
 const MyJobs = () => {
-  const { theme } = useTheme();
-  const { user, isEmployer, isAuthenticated } = useAuth();
+  const { isEmployer, isAuthenticated } = useAuth();
   const { forceRefresh } = useJobsData();
   const [jobs, setJobs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [updatingJobId, setUpdatingJobId] = useState(null);
+  const [deletingJobId, setDeletingJobId] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [jobToDelete, setJobToDelete] = useState(null);
   const [companyInfo, setCompanyInfo] = useState(null);
+  const [sortBy, setSortBy] = useState('postedDate');
+  const [sortDir, setSortDir] = useState('desc');
+  const [pageNumber, setPageNumber] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  useEffect(() => {
-    if (isAuthenticated && isEmployer) {
-      fetchJobs();
-    }
-  }, [isAuthenticated, isEmployer]);
-
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async () => {
     try {
       setIsLoading(true);
       setError('');
-      const response = await httpClient.get(API_ENDPOINTS.EMPLOYER_JOBS);
-      const jobsData = response.data || [];
-      setJobs(jobsData);
+      const response = await httpClient.get(API_ENDPOINTS.EMPLOYER_JOBS, {
+        params: {
+          page: pageNumber,
+          size: pageSize,
+          sort: `${sortBy},${sortDir}`,
+        },
+      });
+      const pageData = response.data;
+      const jobsData = Array.isArray(pageData?.content)
+        ? pageData.content
+        : Array.isArray(pageData)
+          ? pageData
+          : [];
 
-      // Extract company info from first job (all jobs belong to same company)
+      setJobs(jobsData);
+      setTotalPages(pageData?.totalPages ?? (jobsData.length > 0 ? 1 : 0));
+      setTotalElements(pageData?.totalElements ?? jobsData.length);
+
+      // Extract company info from the current page (all jobs belong to the same company).
       if (jobsData.length > 0) {
         setCompanyInfo({
           id: jobsData[0].companyId,
           name: jobsData[0].companyName,
           logo: jobsData[0].companyLogo
         });
+      } else {
+        setCompanyInfo(null);
       }
-
-      // Also refresh the global jobs cache so JobDetail page can find newly created jobs
-      await forceRefresh();
     } catch (err) {
       console.error('Error fetching jobs:', err);
       setError(err.response?.data?.message || 'Failed to fetch jobs');
+      setJobs([]);
+      setTotalPages(0);
+      setTotalElements(0);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [pageNumber, pageSize, sortBy, sortDir]);
+
+  useEffect(() => {
+    if (isAuthenticated && isEmployer) {
+      fetchJobs();
+    }
+  }, [isAuthenticated, isEmployer, fetchJobs]);
 
   const handleStatusChange = (jobId, newStatus) => {
     // Show confirmation modal
@@ -72,11 +94,13 @@ const MyJobs = () => {
       const response = await httpClient.patch(API_ENDPOINTS.UPDATE_JOB_STATUS(jobId), {
         status: newStatus
       });
+      const updatedJob = response.data?.data ?? response.data;
 
       // Update the job in the local state
       setJobs(jobs.map(job =>
-        job.id === jobId ? response.data : job
+        job.id === jobId ? updatedJob : job
       ));
+      await Promise.all([forceRefresh(), fetchJobs()]);
 
       setSuccess(`Job status updated to ${newStatus}`);
       setTimeout(() => setSuccess(''), 3000);
@@ -95,6 +119,32 @@ const MyJobs = () => {
     setPendingStatusChange(null);
   };
 
+  const confirmDeleteJob = async () => {
+    if (!jobToDelete) return;
+
+    try {
+      setDeletingJobId(jobToDelete.id);
+      setError('');
+      setSuccess('');
+      await httpClient.delete(API_ENDPOINTS.DELETE_JOB(jobToDelete.id));
+
+      await forceRefresh();
+      if (jobs.length === 1 && pageNumber > 0) {
+        setPageNumber((currentPage) => currentPage - 1);
+      } else {
+        await fetchJobs();
+      }
+
+      setSuccess(`"${jobToDelete.title}" was deleted successfully.`);
+      setJobToDelete(null);
+    } catch (err) {
+      console.error('Error deleting job:', err);
+      setError(err.response?.data?.message || 'Failed to delete job');
+    } finally {
+      setDeletingJobId(null);
+    }
+  };
+
   const formatSalary = (min, max, currency = 'USD') => {
     return `${currency} ${(min / 1000).toFixed(0)}k - ${(max / 1000).toFixed(0)}k`;
   };
@@ -109,19 +159,6 @@ const MyJobs = () => {
     } else {
       const diffInDays = Math.floor(diffInHours / 24);
       return `${diffInDays}d ago`;
-    }
-  };
-
-  const getStatusBadgeClass = (status) => {
-    switch (status) {
-      case 'ACTIVE':
-        return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
-      case 'CLOSED':
-        return 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200';
-      case 'DRAFT':
-        return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
-      default:
-        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300';
     }
   };
 
@@ -175,7 +212,7 @@ const MyJobs = () => {
                   {companyInfo.name}
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Company Jobs Dashboard • {jobs.length} {jobs.length === 1 ? 'Job' : 'Jobs'} Posted
+                  Company Jobs Dashboard • {totalElements} {totalElements === 1 ? 'Job' : 'Jobs'} Posted
                 </p>
               </div>
             </div>
@@ -193,6 +230,67 @@ const MyJobs = () => {
             {error}
           </div>
         )}
+
+        {/* Sorting and Pagination Controls */}
+        <div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label htmlFor="jobs-sort-by" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Sort by</label>
+              <select
+                id="jobs-sort-by"
+                value={sortBy}
+                onChange={(event) => {
+                  setSortBy(event.target.value);
+                  setPageNumber(0);
+                }}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              >
+                <option value="postedDate">Posted date</option>
+                <option value="title">Job title</option>
+                <option value="applicationsCount">Applicants</option>
+                <option value="status">Status</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="jobs-sort-direction" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Direction</label>
+              <select
+                id="jobs-sort-direction"
+                value={sortDir}
+                onChange={(event) => {
+                  setSortDir(event.target.value);
+                  setPageNumber(0);
+                }}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              >
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="jobs-page-size" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Per page</label>
+              <select
+                id="jobs-page-size"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPageNumber(0);
+                }}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              >
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+
+            <p className="ml-auto text-sm font-medium text-gray-600 dark:text-gray-400">
+              {totalElements} {totalElements === 1 ? 'job' : 'jobs'} total
+            </p>
+          </div>
+        </div>
 
         {/* Loading State */}
         {isLoading ? (
@@ -376,7 +474,7 @@ const MyJobs = () => {
 
                       {/* Actions */}
                       <td className="px-6 py-4">
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <Link
                             to={`/job-applicants/${job.id}`}
                             className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded text-xs font-semibold transition-colors"
@@ -391,16 +489,32 @@ const MyJobs = () => {
                           >
                             View
                           </Link>
+                          <Link
+                            to={`/employer/jobs/${job.id}/edit`}
+                            className="px-3 py-1.5 border border-primary-600 text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-900/30 rounded text-xs font-semibold transition-colors"
+                            title="Edit job"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setJobToDelete(job)}
+                            disabled={deletingJobId === job.id || updatingJobId === job.id}
+                            className="px-3 py-1.5 border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900/70 dark:text-red-400 dark:hover:bg-red-900/30 rounded text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                            title="Delete job"
+                          >
+                            Delete
+                          </button>
                         </div>
                       </td>
 
                       {/* Loading Overlay for Row */}
-                      {updatingJobId === job.id && (
+                      {(updatingJobId === job.id || deletingJobId === job.id) && (
                         <td colSpan="8" className="absolute inset-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
                           <div className="flex items-center justify-center h-full">
                             <div className="flex items-center gap-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-full shadow-lg">
                               <div className="w-4 h-4 border-2 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
-                              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Updating...</span>
+                              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{deletingJobId === job.id ? 'Deleting...' : 'Updating...'}</span>
                             </div>
                           </div>
                         </td>
@@ -410,10 +524,91 @@ const MyJobs = () => {
                 </tbody>
               </table>
             </div>
+
+            {totalPages > 0 && (
+              <div className="flex flex-col gap-4 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700 dark:bg-gray-700/50">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Showing <span className="font-semibold text-gray-900 dark:text-white">{pageNumber * pageSize + 1}</span> to{' '}
+                  <span className="font-semibold text-gray-900 dark:text-white">{Math.min((pageNumber + 1) * pageSize, totalElements)}</span> of{' '}
+                  <span className="font-semibold text-gray-900 dark:text-white">{totalElements}</span> jobs
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber(0)}
+                    disabled={pageNumber === 0}
+                    aria-label="First page"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    First
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber((currentPage) => currentPage - 1)}
+                    disabled={pageNumber === 0}
+                    aria-label="Previous page"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    Page {pageNumber + 1} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber((currentPage) => currentPage + 1)}
+                    disabled={pageNumber >= totalPages - 1}
+                    aria-label="Next page"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    Next
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber(totalPages - 1)}
+                    disabled={pageNumber >= totalPages - 1}
+                    aria-label="Last page"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    Last
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Confirmation Modal */}
+        {/* Delete Confirmation Modal */}
+        {jobToDelete && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Delete job posting?</h3>
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                Delete <span className="font-semibold text-gray-900 dark:text-white">{jobToDelete.title}</span>? This cannot be undone.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setJobToDelete(null)}
+                  disabled={deletingJobId === jobToDelete.id}
+                  className="flex-1 rounded-lg border-2 border-gray-300 px-4 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDeleteJob}
+                  disabled={deletingJobId === jobToDelete.id}
+                  className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {deletingJobId === jobToDelete.id ? 'Deleting...' : 'Delete Job'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Status Confirmation Modal */}
         {showConfirmModal && pendingStatusChange && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-md w-full p-6 border border-gray-200 dark:border-gray-700">

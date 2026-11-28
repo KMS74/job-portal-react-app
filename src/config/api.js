@@ -59,7 +59,10 @@ export const API_ENDPOINTS = {
 
   // Employer Job Management endpoints
   EMPLOYER_JOBS: "/employer/jobs",
+  EMPLOYER_JOB_BY_ID: (jobId) => `/employer/jobs/${jobId}`,
   POST_JOB: "/employer/jobs",
+  UPDATE_JOB: (jobId) => `/employer/jobs/${jobId}`,
+  DELETE_JOB: (jobId) => `/employer/jobs/${jobId}`,
   UPDATE_JOB_STATUS: (jobId) => `/employer/jobs/${jobId}/status`,
 
   // Saved Jobs endpoints

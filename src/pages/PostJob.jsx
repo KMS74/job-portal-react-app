@@ -1,9 +1,23 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useJobsData } from '../contexts/JobsDataContext';
 import httpClient from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
+
+const parseListField = (value) => {
+  if (Array.isArray(value)) return value.length > 0 ? value : [''];
+  if (!value) return [''];
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [value];
+  } catch {
+    return [value];
+  }
+};
+
+const toDateInputValue = (value) => value ? new Date(value).toISOString().slice(0, 10) : '';
 
 const PostJob = () => {
   const [formData, setFormData] = useState({
@@ -23,21 +37,68 @@ const PostJob = () => {
     benefits: [''],
     remote: false,
     featured: false,
-    urgent: false
+    urgent: false,
+    status: 'ACTIVE'
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingJob, setIsLoadingJob] = useState(false);
 
   const { user, isEmployer, isAuthenticated, isLoading: authLoading } = useAuth();
   const { forceRefresh } = useJobsData();
   const navigate = useNavigate();
+  const { jobId } = useParams();
+  const isEditing = Boolean(jobId);
 
-  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship'];
+  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Freelance', 'Internship'];
   const workTypes = ['Remote', 'Hybrid', 'On-site'];
   const categories = ['Technology', 'Marketing', 'Sales', 'Design', 'Finance', 'Operations', 'Other'];
   const experienceLevels = ['Entry-level', 'Mid-level', 'Senior-level', 'Executive'];
   const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR'];
   const salaryPeriods = ['year', 'month', 'hour'];
+
+  useEffect(() => {
+    if (!isEditing || !isAuthenticated || !isEmployer) return;
+
+    const loadJob = async () => {
+      try {
+        setIsLoadingJob(true);
+        setErrors({});
+        const response = await httpClient.get(API_ENDPOINTS.EMPLOYER_JOB_BY_ID(jobId));
+        const job = response.data?.data ?? response.data;
+
+        setFormData({
+          title: job.title ?? '',
+          description: job.description ?? '',
+          location: job.location ?? '',
+          jobType: job.jobType ?? 'Full-time',
+          workType: job.workType ?? 'On-site',
+          category: job.category ?? 'Technology',
+          experienceLevel: job.experienceLevel ?? 'Mid-level',
+          salaryMin: job.salaryMin ?? '',
+          salaryMax: job.salaryMax ?? '',
+          salaryCurrency: job.salaryCurrency ?? 'USD',
+          salaryPeriod: job.salaryPeriod ?? 'year',
+          applicationDeadline: toDateInputValue(job.applicationDeadline),
+          requirements: parseListField(job.requirements),
+          benefits: parseListField(job.benefits),
+          remote: Boolean(job.remote),
+          featured: Boolean(job.featured),
+          urgent: Boolean(job.urgent),
+          status: job.status ?? 'ACTIVE'
+        });
+      } catch (error) {
+        console.error('Error loading job:', error);
+        setErrors({
+          general: error.response?.data?.message || 'Failed to load this job. Please try again.'
+        });
+      } finally {
+        setIsLoadingJob(false);
+      }
+    };
+
+    loadJob();
+  }, [isAuthenticated, isEditing, isEmployer, jobId]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -150,16 +211,20 @@ const PostJob = () => {
         remote: formData.workType === 'Remote' || formData.remote,
         featured: formData.featured,
         urgent: formData.urgent,
-        status: 'ACTIVE'
+        status: isEditing ? formData.status : 'ACTIVE'
       };
 
-      await httpClient.post(API_ENDPOINTS.POST_JOB, jobData);
+      if (isEditing) {
+        await httpClient.put(API_ENDPOINTS.UPDATE_JOB(jobId), jobData);
+      } else {
+        await httpClient.post(API_ENDPOINTS.POST_JOB, jobData);
+      }
 
       // Force refresh the jobs cache so the new job appears immediately
       await forceRefresh();
 
       navigate('/employer/jobs', {
-        state: { message: 'Job posted successfully!', type: 'success' }
+        state: { message: isEditing ? 'Job updated successfully!' : 'Job posted successfully!', type: 'success' }
       });
     } catch (error) {
       console.error('Error posting job:', error);
@@ -172,7 +237,7 @@ const PostJob = () => {
   };
 
   // Show loading state while auth is initializing
-  if (authLoading) {
+  if (authLoading || isLoadingJob) {
     return (
       <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -210,10 +275,10 @@ const PostJob = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent mb-2">
-            Post a New Job
+            {isEditing ? 'Edit Job' : 'Post a New Job'}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Find the perfect candidate for your {user.company}
+            {isEditing ? 'Update your job posting details' : `Find the perfect candidate for your ${user.company}`}
           </p>
         </div>
 
@@ -568,10 +633,10 @@ const PostJob = () => {
                 {isSubmitting ? (
                   <div className="flex items-center space-x-2">
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span>Posting Job...</span>
+                    <span>{isEditing ? 'Updating Job...' : 'Posting Job...'}</span>
                   </div>
                 ) : (
-                  'Post Job'
+                  isEditing ? 'Update Job' : 'Post Job'
                 )}
               </button>
             </div>

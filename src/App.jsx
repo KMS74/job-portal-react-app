@@ -89,6 +89,14 @@ function App() {
                     }
                   />
                   <Route
+                    path="employer/jobs/:jobId/edit"
+                    element={
+                      <ProtectedRoute allowedRoles={['ROLE_EMPLOYER']}>
+                        <PostJob />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
                     path="job-applicants/:jobId"
                     element={
                       <ProtectedRoute allowedRoles={['ROLE_EMPLOYER']}>

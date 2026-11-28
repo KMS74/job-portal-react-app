@@ -3,13 +3,17 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowUp,
+  BriefcaseBusiness,
   CheckCircle2,
+  ClipboardList,
   ChevronDown,
   Clock,
   Flame,
   Heart,
   Loader2,
   MapPin,
+  Pencil,
+  Plus,
   RotateCcw,
   Search,
   SearchX,
@@ -57,6 +61,18 @@ const Jobs = () => {
   const { isAuthenticated, isJobSeeker, isEmployer, user } = useAuth()
 
   const allJobs = useMemo(() => getAllJobsSync(apiJobs), [apiJobs, getAllJobsSync])
+  const employerJobs = useMemo(() => {
+    if (!isEmployer) return []
+
+    return allJobs.filter((job) => {
+      const hasMatchingCompanyId = user?.companyId != null && job.companyId != null && Number(user.companyId) === Number(job.companyId)
+      const hasMatchingCompanyName = user?.company && job.company && user.company.toLowerCase() === job.company.toLowerCase()
+      return hasMatchingCompanyId || hasMatchingCompanyName
+    })
+  }, [allJobs, isEmployer, user?.company, user?.companyId])
+  const employerJobIds = useMemo(() => new Set(employerJobs.map((job) => job.id)), [employerJobs])
+  const activeEmployerJobs = employerJobs.filter((job) => job.status === 'ACTIVE').length
+  const employerApplicantCount = employerJobs.reduce((total, job) => total + (job.applicationsCount || 0), 0)
 
   // Initialize filters from URL parameters
   useEffect(() => {
@@ -307,12 +323,26 @@ const Jobs = () => {
         <div className="container-page py-10 sm:py-14">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">Find your next role</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+                {isEmployer ? 'Talent marketplace' : 'Find your next role'}
+              </h1>
               <p className="mt-2 text-slate-600 dark:text-slate-400">
                 {jobsLoading ? 'Loading opportunities…' : `${allJobs.length.toLocaleString()} open positions from top companies`}
               </p>
             </div>
-            <RefreshButton />
+            <div className="flex flex-wrap items-center gap-2">
+              {isEmployer && (
+                <>
+                  <Link to="/employer/jobs" className="btn-secondary">
+                    <ClipboardList className="h-4 w-4" aria-hidden="true" /> Manage postings
+                  </Link>
+                  <Link to="/post-job" className="btn-primary">
+                    <Plus className="h-4 w-4" aria-hidden="true" /> Post a job
+                  </Link>
+                </>
+              )}
+              <RefreshButton />
+            </div>
           </div>
 
           <form
