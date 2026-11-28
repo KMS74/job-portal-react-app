@@ -2,11 +2,29 @@ import httpClient from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
 
 /**
- * Get all saved jobs for the current user
+ * Get paginated and sorted saved jobs for the current user
+ * @param {Object} options - Query options
+ * @param {number} [options.page=0] - Zero-based page index
+ * @param {number} [options.size=10] - Page size
+ * @param {string} [options.sortBy='postedDate'] - Field to sort by
+ * @param {string} [options.sortDir='desc'] - Sort direction ('asc' or 'desc')
+ * @param {string} [options.status] - Optional job status filter (e.g. 'ACTIVE', 'CLOSED')
  */
-export const getSavedJobs = async () => {
+export const getSavedJobs = async ({
+  page = 0,
+  size = 10,
+  sortBy = 'postedDate',
+  sortDir = 'desc',
+  status,
+} = {}) => {
   try {
-    const response = await httpClient.get(API_ENDPOINTS.SAVED_JOBS);
+    const params = {
+      page,
+      size,
+      sort: `${sortBy},${sortDir}`,
+      ...(status ? { status } : {}),
+    };
+    const response = await httpClient.get(API_ENDPOINTS.SAVED_JOBS, { params });
     return response.data;
   } catch (error) {
     console.error('Error fetching saved jobs:', error);

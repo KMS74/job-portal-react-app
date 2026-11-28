@@ -17,6 +17,7 @@ export const useJobs = () => {
 export const JobProvider = ({ children }) => {
   const [appliedJobs, setAppliedJobs] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
+  const [savedJobIds, setSavedJobIds] = useState([]);
   const [postedJobs, setPostedJobs] = useState([]);
   const [allApplications, setAllApplications] = useState([]);
   const { user } = useAuth();
@@ -54,23 +55,29 @@ export const JobProvider = ({ children }) => {
           }
         };
 
-        // Load saved jobs from backend
+        // Load saved jobs & IDs from backend
         const loadSavedJobs = async () => {
           try {
-            const savedJobsData = await savedJobService.getSavedJobs();
-            // Transform backend data to match frontend format
-            const transformedJobs = savedJobsData.map(savedJob => ({
-              ...savedJob.job,
-              savedAt: savedJob.savedAt
-            }));
-            setSavedJobs(transformedJobs);
+            const [idsData, pageData] = await Promise.all([
+              savedJobService.getSavedJobIds(),
+              savedJobService.getSavedJobs({ page: 0, size: 10, sortBy: 'postedDate', sortDir: 'desc' }),
+            ]);
+            const content = Array.isArray(pageData?.content)
+              ? pageData.content
+              : Array.isArray(pageData)
+                ? pageData
+                : [];
+            setSavedJobs(content);
+            setSavedJobIds(Array.isArray(idsData) ? idsData : content.map(job => job.id));
           } catch (error) {
             console.error('Error loading saved jobs from backend:', error);
             // Fallback to localStorage if backend fails
             const localSavedJobs = localStorage.getItem(`savedJobs_${user.userId}`);
             if (localSavedJobs) {
               try {
-                setSavedJobs(JSON.parse(localSavedJobs));
+                const parsed = JSON.parse(localSavedJobs);
+                setSavedJobs(parsed);
+                setSavedJobIds(parsed.map(job => job.id));
               } catch (err) {
                 console.error('Error loading saved jobs from localStorage:', err);
               }
@@ -107,6 +114,7 @@ export const JobProvider = ({ children }) => {
       // Clear data when user logs out
       setAppliedJobs([]);
       setSavedJobs([]);
+      setSavedJobIds([]);
       setPostedJobs([]);
       setAllApplications([]);
     }
@@ -173,7 +181,7 @@ export const JobProvider = ({ children }) => {
       return { success: false, error: 'Only job seekers can save jobs' };
     }
 
-    const isAlreadySaved = savedJobs.some(savedJob => savedJob.id === job.id);
+    const isAlreadySaved = savedJobIds.includes(job.id);
     if (isAlreadySaved) {
       return { success: false, error: 'Job is already saved' };
     }
@@ -183,12 +191,8 @@ export const JobProvider = ({ children }) => {
       await savedJobService.saveJob(job.id);
 
       // Update local state
-      const savedJobData = {
-        ...job,
-        savedAt: new Date().toISOString()
-      };
-
-      setSavedJobs(prev => [...prev, savedJobData]);
+      setSavedJobIds(prev => (prev.includes(job.id) ? prev : [...prev, job.id]));
+      setSavedJobs(prev => (prev.some(j => j.id === job.id) ? prev : [job, ...prev]));
       return { success: true, message: 'Job saved successfully!' };
     } catch (error) {
       console.error('Error saving job:', error);
@@ -206,6 +210,7 @@ export const JobProvider = ({ children }) => {
       await savedJobService.unsaveJob(jobId);
 
       // Update local state
+      setSavedJobIds(prev => prev.filter(id => id !== jobId));
       setSavedJobs(prev => prev.filter(job => job.id !== jobId));
       return { success: true, message: 'Job removed from saved jobs' };
     } catch (error) {
@@ -219,7 +224,7 @@ export const JobProvider = ({ children }) => {
   };
 
   const isJobSaved = (jobId) => {
-    return savedJobs.some(job => job.id === jobId);
+    return savedJobIds.includes(jobId);
   };
 
   const withdrawApplication = async (jobId) => {
@@ -361,7 +366,7 @@ export const JobProvider = ({ children }) => {
     withdrawApplication,
     getApplicationStatus,
     totalAppliedJobs: appliedJobs.length,
-    totalSavedJobs: savedJobs.length,
+    totalSavedJobs: savedJobIds.length,
 
     // Employer functionality
     postedJobs,
