@@ -1,10 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { getProfile, updateProfile as updateProfileApi, getProfilePictureUrl } from '../services/profileService';
+import {
+  AlertCircle,
+  Award,
+  Briefcase,
+  Camera,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  Paperclip,
+  Phone,
+  Save,
+  Sparkles,
+  Upload,
+  User,
+} from 'lucide-react';
+import {
+  getProfile,
+  updateProfile as updateProfileApi,
+  uploadProfilePicture,
+  uploadResume,
+  getProfilePictureUrl,
+  getResumeUrl,
+  downloadResume,
+} from '../services/profileService';
+
+const EXPERIENCE_LEVELS = [
+  { value: 'Entry Level', label: 'Entry Level (0–2 years)' },
+  { value: 'Mid Level', label: 'Mid Level (2–5 years)' },
+  { value: 'Senior Level', label: 'Senior Level (5–8 years)' },
+  { value: 'Lead Level', label: 'Lead Level (8+ years)' },
+];
 
 const Profile = () => {
-  const { user, updateProfile, updateProfileComplete, isJobSeeker, isLoading: authLoading } = useAuth();
+  const { user, updateProfileComplete, isJobSeeker, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -15,23 +50,21 @@ const Profile = () => {
     location: '',
     bio: '',
     experience: '',
-    skills: [],
     portfolio: '',
     profileImage: null,
     resume: null,
-    education: [],
-    workHistory: []
+    resumeFileName: null,
   });
 
   const [profilePictureFile, setProfilePictureFile] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
-  const [skillInput, setSkillInput] = useState('');
   const [notification, setNotification] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingProfile, setIsFetchingProfile] = useState(true);
+  const [hasExistingProfile, setHasExistingProfile] = useState(false);
   const [activeTab, setActiveTab] = useState('basic');
 
   useEffect(() => {
-    // Wait for auth to load before checking
     if (authLoading) return;
 
     if (!isJobSeeker) {
@@ -39,20 +72,19 @@ const Profile = () => {
       return;
     }
 
-    // Load profile data from backend every time user navigates to profile page
     const loadProfile = async () => {
       try {
-        console.log('[Profile] Fetching profile data from backend');
+        setIsFetchingProfile(true);
         const profileData = await getProfile();
 
         if (profileData && profileData.id) {
-          // Load profile picture if available
+          setHasExistingProfile(true);
           let profileImageUrl = null;
           if (profileData.profilePictureName) {
             profileImageUrl = await getProfilePictureUrl();
           }
 
-          const loadedFormData = {
+          setFormData({
             name: user?.name || '',
             email: user?.email || '',
             phone: user?.mobileNumber || '',
@@ -60,19 +92,14 @@ const Profile = () => {
             location: profileData.location || '',
             bio: profileData.professionalBio || '',
             experience: profileData.experienceLevel || '',
-            skills: [],
             portfolio: profileData.portfolioWebsite || '',
             profileImage: profileImageUrl,
             resume: profileData.resumeName ? 'Uploaded' : null,
-            education: [],
-            workHistory: []
-          };
-
-          setFormData(loadedFormData);
+            resumeFileName: profileData.resumeName || null,
+          });
         } else {
-          // No profile yet, use user basic data
-          console.log('[Profile] No profile data found, using basic user data');
-          const emptyFormData = {
+          setHasExistingProfile(false);
+          setFormData({
             name: user?.name || '',
             email: user?.email || '',
             phone: user?.mobileNumber || '',
@@ -80,36 +107,24 @@ const Profile = () => {
             location: '',
             bio: '',
             experience: '',
-            skills: [],
             portfolio: '',
             profileImage: null,
             resume: null,
-            education: [],
-            workHistory: []
-          };
-
-          setFormData(emptyFormData);
+            resumeFileName: null,
+          });
         }
       } catch (error) {
         console.error('Error loading profile:', error);
-        // Initialize with user data if profile load fails
         if (user) {
-          setFormData({
+          setFormData((prev) => ({
+            ...prev,
             name: user.name || '',
             email: user.email || '',
             phone: user.mobileNumber || '',
-            title: '',
-            location: '',
-            bio: '',
-            experience: '',
-            skills: [],
-            portfolio: '',
-            profileImage: null,
-            resume: null,
-            education: [],
-            workHistory: []
-          });
+          }));
         }
+      } finally {
+        setIsFetchingProfile(false);
       }
     };
 
@@ -120,136 +135,132 @@ const Profile = () => {
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
+    setTimeout(() => setNotification(null), 4000);
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
-  const handleFileChange = (e, fieldName) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (fieldName === 'profileImage' && !file.type.startsWith('image/')) {
-        showNotification('Please upload a valid image file', 'error');
-        return;
-      }
-      if (fieldName === 'resume' && file.type !== 'application/pdf') {
-        showNotification('Please upload a PDF file for resume', 'error');
-        return;
-      }
+  const handleFileChange = async (e, fieldName) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-      // Store the actual file for upload
-      if (fieldName === 'profileImage') {
-        setProfilePictureFile(file);
-      } else if (fieldName === 'resume') {
-        setResumeFile(file);
-      }
-
-      // Create preview URL for display
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setFormData(prev => ({
-          ...prev,
-          [fieldName]: e.target.result
-        }));
-      };
-      reader.readAsDataURL(file);
+    if (fieldName === 'profileImage' && !file.type.startsWith('image/')) {
+      showNotification('Please upload a valid image file (PNG, JPG, WebP)', 'error');
+      return;
     }
-  };
+    if (fieldName === 'resume' && file.type !== 'application/pdf') {
+      showNotification('Please upload a PDF file for your resume', 'error');
+      return;
+    }
 
-  const addSkill = () => {
-    if (skillInput.trim() && !formData.skills.includes(skillInput.trim())) {
-      setFormData(prev => ({
+    if (hasExistingProfile) {
+      setIsLoading(true);
+      try {
+        if (fieldName === 'profileImage') {
+          await uploadProfilePicture(file);
+          const refreshedImageUrl = await getProfilePictureUrl();
+          setFormData((prev) => {
+            const next = { ...prev, profileImage: refreshedImageUrl };
+            if (updateProfileComplete) {
+              updateProfileComplete(calculateProfileCompleteness(next) === 100);
+            }
+            return next;
+          });
+          setProfilePictureFile(null);
+          showNotification('Profile picture updated successfully!', 'success');
+        } else if (fieldName === 'resume') {
+          const updatedProfile = await uploadResume(file);
+          setFormData((prev) => {
+            const next = {
+              ...prev,
+              resume: 'Uploaded',
+              resumeFileName: updatedProfile?.resumeName || file.name,
+            };
+            if (updateProfileComplete) {
+              updateProfileComplete(calculateProfileCompleteness(next) === 100);
+            }
+            return next;
+          });
+          setResumeFile(null);
+          showNotification('Resume updated successfully!', 'success');
+        }
+      } catch (error) {
+        console.error(`Error uploading ${fieldName}:`, error);
+        showNotification(
+          error.response?.data?.message || `Failed to upload ${fieldName === 'profileImage' ? 'profile picture' : 'resume'}`,
+          'error'
+        );
+      } finally {
+        setIsLoading(false);
+        e.target.value = '';
+      }
+      return;
+    }
+
+    if (fieldName === 'profileImage') {
+      setProfilePictureFile(file);
+    } else if (fieldName === 'resume') {
+      setResumeFile(file);
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setFormData((prev) => ({
         ...prev,
-        skills: [...prev.skills, skillInput.trim()]
+        [fieldName]: ev.target.result,
+        ...(fieldName === 'resume' ? { resumeFileName: file.name } : {}),
       }));
-      setSkillInput('');
-    }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const removeSkill = (skillToRemove) => {
-    setFormData(prev => ({
-      ...prev,
-      skills: prev.skills.filter(skill => skill !== skillToRemove)
-    }));
-  };
+  const calculateProfileCompleteness = (data) => {
+    let score = 0;
+    const hasValue = (val) => Boolean(val && val !== '');
 
-  const addEducation = () => {
-    setFormData(prev => ({
-      ...prev,
-      education: [...prev.education, {
-        id: Date.now(),
-        degree: '',
-        institution: '',
-        year: '',
-        description: ''
-      }]
-    }));
-  };
+    if (hasValue(data.name)) score += 10;
+    if (hasValue(data.email)) score += 10;
+    if (hasValue(data.phone)) score += 10;
+    if (hasValue(data.title)) score += 10;
+    if (hasValue(data.location)) score += 10;
+    if (hasValue(data.bio)) score += 10;
+    if (hasValue(data.experience)) score += 10;
+    if (hasValue(data.profileImage)) score += 10;
+    if (hasValue(data.resume)) score += 20;
 
-  const updateEducation = (id, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      education: prev.education.map(edu => 
-        edu.id === id ? { ...edu, [field]: value } : edu
-      )
-    }));
-  };
-
-  const removeEducation = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      education: prev.education.filter(edu => edu.id !== id)
-    }));
-  };
-
-  const addWorkHistory = () => {
-    setFormData(prev => ({
-      ...prev,
-      workHistory: [...prev.workHistory, {
-        id: Date.now(),
-        company: '',
-        position: '',
-        startDate: '',
-        endDate: '',
-        description: '',
-        current: false
-      }]
-    }));
-  };
-
-  const updateWorkHistory = (id, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      workHistory: prev.workHistory.map(work => 
-        work.id === id ? { ...work, [field]: value } : work
-      )
-    }));
-  };
-
-  const removeWorkHistory = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      workHistory: prev.workHistory.filter(work => work.id !== id)
-    }));
+    return Math.min(100, score);
   };
 
   const validateProfile = () => {
-    const required = ['name', 'email', 'phone', 'title', 'location', 'bio', 'experience'];
-    const missing = required.filter(field => !formData[field]);
+    const required = [
+      { key: 'name', label: 'Full Name', tab: 'basic' },
+      { key: 'email', label: 'Email', tab: 'basic' },
+      { key: 'phone', label: 'Phone', tab: 'basic' },
+      { key: 'title', label: 'Job Title', tab: 'basic' },
+      { key: 'location', label: 'Location', tab: 'basic' },
+      { key: 'experience', label: 'Experience Level', tab: 'basic' },
+      { key: 'bio', label: 'Professional Bio', tab: 'basic' },
+    ];
 
+    const missing = required.filter((item) => !formData[item.key]?.trim());
     if (missing.length > 0) {
-      showNotification(`Please fill in: ${missing.join(', ')}`, 'error');
+      setActiveTab('basic');
+      showNotification(
+        `Please fill in: ${missing.map((m) => m.label).join(', ')}`,
+        'error'
+      );
       return false;
     }
 
     if (!formData.resume) {
-      showNotification('Please upload your resume', 'error');
+      setActiveTab('files');
+      showNotification('Please upload your resume (PDF) before saving', 'error');
       return false;
     }
 
@@ -258,327 +269,504 @@ const Profile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!validateProfile()) return;
 
     setIsLoading(true);
-
     try {
-      // Prepare profile data for backend
       const profileData = {
         jobTitle: formData.title,
         location: formData.location,
         experienceLevel: formData.experience,
         professionalBio: formData.bio,
-        portfolioWebsite: formData.portfolio || null
+        portfolioWebsite: formData.portfolio || null,
       };
 
-      // Call backend API
       const result = await updateProfileApi(
         profileData,
         profilePictureFile,
-        resumeFile
+        resumeFile,
+        hasExistingProfile
       );
 
       if (result) {
+        setHasExistingProfile(true);
         showNotification('Profile updated successfully!', 'success');
 
-        // Reload profile picture if it was uploaded
         let updatedProfileImage = formData.profileImage;
         if (profilePictureFile) {
           updatedProfileImage = await getProfilePictureUrl();
         }
 
-        // Update form data with new profile picture
         const updatedFormData = {
           ...formData,
           profileImage: updatedProfileImage,
-          resume: result.resumeName ? 'Uploaded' : formData.resume
+          resume: result.resumeName ? 'Uploaded' : formData.resume,
+          resumeFileName: result.resumeName || formData.resumeFileName,
         };
 
         setFormData(updatedFormData);
 
-        // Check if profile is now complete and update auth context
-        const completeness = calculateProfileCompleteness(updatedFormData);
-        const isComplete = completeness === 100;
-
+        const isComplete = calculateProfileCompleteness(updatedFormData) === 100;
         if (updateProfileComplete) {
           updateProfileComplete(isComplete);
-          console.log('[Profile] Updated profileComplete flag to:', isComplete);
         }
 
-        // Clear file states after successful upload
         setProfilePictureFile(null);
         setResumeFile(null);
       }
     } catch (error) {
       console.error('Error updating profile:', error);
-      showNotification(error.response?.data?.message || 'An error occurred while updating profile', 'error');
+      showNotification(
+        error.response?.data?.message || 'An error occurred while updating profile',
+        'error'
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const calculateProfileCompleteness = (data) => {
-    let score = 0;
+  const handleViewResume = async () => {
+    if (resumeFile) {
+      const localUrl = URL.createObjectURL(resumeFile);
+      window.open(localUrl, '_blank');
+      return;
+    }
 
-    // Helper function to check if a field has a meaningful value
-    const hasValue = (value) => {
-      return value && value !== '' && value !== null && value !== undefined;
-    };
+    try {
+      const resumeUrl = await getResumeUrl();
+      if (resumeUrl) {
+        window.open(resumeUrl, '_blank');
+      } else {
+        showNotification('Resume not found', 'error');
+      }
+    } catch (error) {
+      console.error('Error viewing resume:', error);
+      showNotification('Failed to load resume', 'error');
+    }
+  };
 
-    // Basic fields (10 points each) - Total 60 points
-    if (hasValue(data.name)) score += 10;
-    if (hasValue(data.email)) score += 10;
-    if (hasValue(data.phone)) score += 10;
-    if (hasValue(data.title)) score += 10;
-    if (hasValue(data.location)) score += 10;
-    if (hasValue(data.bio)) score += 10;
-
-    // Experience (10 points)
-    if (hasValue(data.experience)) score += 10;
-
-    // Portfolio is optional - not counted
-
-    // Profile image (10 points) - REQUIRED
-    if (hasValue(data.profileImage)) score += 10;
-
-    // Resume (20 points) - REQUIRED
-    if (hasValue(data.resume)) score += 20;
-
-    return Math.min(100, score);
+  const handleDownloadResume = async () => {
+    try {
+      await downloadResume();
+    } catch {
+      showNotification('Failed to download resume', 'error');
+    }
   };
 
   const completeness = calculateProfileCompleteness(formData);
-
-  console.log('[FINAL COMPLETENESS DISPLAYED]', completeness);
-
-  const tabs = [
-    { id: 'basic', label: 'Basic Info', icon: '👤' },
-    { id: 'files', label: 'Files', icon: '📎' }
+  const checklist = [
+    {
+      label: 'Basic Details',
+      done: Boolean(formData.name && formData.email && formData.phone && formData.title && formData.location),
+      tab: 'basic',
+    },
+    {
+      label: 'Experience & Bio',
+      done: Boolean(formData.experience && formData.bio),
+      tab: 'basic',
+    },
+    {
+      label: 'Profile Photo',
+      done: Boolean(formData.profileImage),
+      tab: 'files',
+    },
+    {
+      label: 'Resume (PDF)',
+      done: Boolean(formData.resume),
+      tab: 'files',
+    },
   ];
 
-  // Show loading state while auth is initializing
-  if (authLoading) {
+  const tabs = [
+    { id: 'basic', label: 'Basic Info', icon: User },
+    { id: 'files', label: 'Resume & Photo', icon: Paperclip },
+  ];
+
+  if (authLoading || isFetchingProfile) {
     return (
-      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+      <div className="min-h-[calc(100vh-5rem)] bg-slate-50 dark:bg-slate-950 py-10">
+        <div className="container-page max-w-4xl space-y-6">
+          <div className="card p-6 sm:p-8 flex items-center gap-6">
+            <div className="skeleton h-20 w-20 rounded-full shrink-0" />
+            <div className="flex-1 space-y-3">
+              <div className="skeleton h-6 w-48" />
+              <div className="skeleton h-4 w-72" />
+              <div className="skeleton h-2.5 w-full max-w-sm" />
+            </div>
+          </div>
+          <div className="card p-8 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {Array.from({ length: 6 }, (_, idx) => (
+                <div key={idx} className="space-y-2">
+                  <div className="skeleton h-3 w-24" />
+                  <div className="skeleton h-10 w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 relative">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-gradient-to-br from-purple-200/30 to-primary-200/30 dark:from-purple-900/20 dark:to-primary-900/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 left-1/4 w-80 h-80 bg-gradient-to-tl from-blue-200/30 to-purple-200/30 dark:from-blue-900/20 dark:to-purple-900/20 rounded-full blur-3xl"></div>
-      </div>
+    <div className="min-h-[calc(100vh-5rem)] bg-slate-50 dark:bg-slate-950 py-10">
+      <div className="container-page max-w-4xl space-y-6">
+        {/* Profile Overview Banner */}
+        <div className="card overflow-hidden">
+          <div className="relative h-24 sm:h-28 bg-gradient-to-r from-primary-600 via-primary-700 to-indigo-700 overflow-hidden">
+            <div className="absolute inset-0 hero-grid opacity-30" />
+            <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+          </div>
+          <div className="px-6 pb-6 sm:px-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pt-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                {/* Avatar with quick upload trigger */}
+                <div className="relative z-10 inline-block self-start sm:self-auto shrink-0 -mt-14 sm:-mt-16">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-4 border-white dark:border-slate-900 shadow-lg bg-white dark:bg-slate-800">
+                    {formData.profileImage ? (
+                      <img
+                        src={formData.profileImage}
+                        alt={formData.name || 'Profile'}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary-600 to-indigo-600 flex items-center justify-center">
+                        <span className="text-white font-bold text-3xl">
+                          {formData.name?.charAt(0).toUpperCase() || '?'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <label
+                    title="Change profile photo"
+                    className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-white shadow-md ring-2 ring-white dark:ring-slate-900 cursor-pointer hover:bg-primary-700 transition-colors"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileChange(e, 'profileImage')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent mb-4">
-            My Profile
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">Complete your profile to start applying for jobs</p>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      {formData.name || 'My Profile'}
+                    </h1>
+                    {completeness === 100 ? (
+                      <span className="chip-success">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Ready to Apply
+                      </span>
+                    ) : (
+                      <span className="chip-warning">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Incomplete
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {formData.title && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                        {formData.title}
+                      </span>
+                    )}
+                    {formData.location && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {formData.location}
+                      </span>
+                    )}
+                    {formData.experience && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5 text-slate-400" />
+                        {formData.experience}
+                      </span>
+                    )}
+                    {!formData.title && !formData.location && (
+                      <span>Complete your profile to start applying for jobs</span>
+                    )}
+                  </p>
+                </div>
+              </div>
 
-          {/* Progress Bar */}
-          <div className="max-w-md mx-auto">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Profile Completeness</span>
-              <span className="text-sm font-semibold text-primary-600 dark:text-primary-400">{completeness}%</span>
+              {/* Completeness Score Card */}
+              <div className="shrink-0 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40 md:min-w-[200px]">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Completeness
+                  </span>
+                  <span className={`text-base font-extrabold ${
+                    completeness === 100
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-primary-600 dark:text-primary-400'
+                  }`}>
+                    {completeness}%
+                  </span>
+                </div>
+                <div className="mt-2 w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      completeness === 100
+                        ? 'bg-emerald-500'
+                        : 'bg-gradient-to-r from-primary-600 to-indigo-600'
+                    }`}
+                    style={{ width: `${completeness}%` }}
+                  />
+                </div>
+              </div>
             </div>
-            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-              <div
-                className="bg-gradient-to-r from-primary-600 to-purple-600 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${completeness}%` }}
-              ></div>
+
+            {/* Quick Checklist Pills */}
+            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+              {checklist.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => setActiveTab(item.tab)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    item.done
+                      ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/70 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60'
+                      : 'border-slate-200 bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {item.done ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  )}
+                  {item.label}
+                </button>
+              ))}
             </div>
-            {completeness < 100 && (
-              <p className="text-sm text-orange-600 dark:text-orange-400 mt-2">Complete your profile to apply for jobs</p>
-            )}
           </div>
         </div>
 
-        {/* Notification */}
+        {/* Notification Banner */}
         {notification && (
-          <div className={`mb-6 p-4 rounded-xl border ${
-            notification.type === 'success'
-              ? 'bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200'
-              : 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200'
-          }`}>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {notification.type === 'success' ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L12.732 4.5c-.77-.833-2.186-.833-2.954 0L2.857 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                )}
-              </svg>
-              {notification.message}
-            </div>
+          <div
+            role="alert"
+            className={`flex items-center gap-3 rounded-xl border px-4 py-3.5 text-sm font-medium animate-fade-in ${
+              notification.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300'
+            }`}
+          >
+            {notification.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 shrink-0" />
+            )}
+            <span>{notification.message}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-lg border border-white/20 dark:border-gray-700/20 overflow-hidden">
-          {/* Tabs */}
-          <div className="flex border-b border-gray-200 dark:border-gray-700">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 px-6 py-4 text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 bg-primary-50/50 dark:bg-primary-900/20'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-                }`}
-              >
-                <span className="mr-2">{tab.icon}</span>
-                {tab.label}
-              </button>
-            ))}
+        {/* Main Form Card */}
+        <form onSubmit={handleSubmit} className="card overflow-hidden">
+          {/* Tab Navigation */}
+          <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 px-6 py-4 text-sm font-semibold transition-colors border-b-2 ${
+                    isActive
+                      ? 'border-primary-600 text-primary-600 bg-white dark:border-primary-400 dark:text-primary-400 dark:bg-slate-900'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="p-8">
+          <div className="p-6 sm:p-8">
             {/* Basic Info Tab */}
             {activeTab === 'basic' && (
-              <div className="space-y-6">
-                <div className="text-center mb-8">
-                  <div className="relative inline-block">
-                    <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg mx-auto mb-4">
-                      {formData.profileImage ? (
-                        <img src={formData.profileImage} alt="Profile" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary-600 to-purple-600 flex items-center justify-center">
-                          <span className="text-white font-bold text-4xl">
-                            {formData.name?.charAt(0).toUpperCase() || '?'}
-                          </span>
-                        </div>
-                      )}
+              <div className="space-y-8">
+                {/* Account Information */}
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white mb-4">
+                    Personal Information
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="profile-name" className="field-label">
+                        Full Name * <span className="normal-case font-normal text-slate-400">(Account)</span>
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-name"
+                          type="text"
+                          name="name"
+                          value={formData.name}
+                          readOnly
+                          className="field !pl-10 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                          placeholder="John Doe"
+                          required
+                        />
+                      </div>
                     </div>
-                    <label className="absolute bottom-0 right-0 bg-primary-600 text-white rounded-full p-2 cursor-pointer hover:bg-primary-700 transition-colors">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileChange(e, 'profileImage')}
-                        className="hidden"
+
+                    <div>
+                      <label htmlFor="profile-email" className="field-label">
+                        Email Address * <span className="normal-case font-normal text-slate-400">(Account)</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-email"
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          readOnly
+                          className="field !pl-10 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                          placeholder="you@example.com"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="profile-phone" className="field-label">
+                        Phone Number * <span className="normal-case font-normal text-slate-400">(Account)</span>
+                      </label>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-phone"
+                          type="tel"
+                          name="phone"
+                          value={formData.phone}
+                          readOnly
+                          className="field !pl-10 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                          placeholder="e.g. 1234567890"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="profile-location" className="field-label">
+                        Location *
+                      </label>
+                      <div className="relative">
+                        <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-location"
+                          type="text"
+                          name="location"
+                          value={formData.location}
+                          onChange={handleInputChange}
+                          className="field !pl-10"
+                          placeholder="e.g. San Francisco, CA"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Career Details */}
+                <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white mb-4">
+                    Career & Experience
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="profile-title" className="field-label">
+                        Job Title *
+                      </label>
+                      <div className="relative">
+                        <Briefcase className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-title"
+                          type="text"
+                          name="title"
+                          value={formData.title}
+                          onChange={handleInputChange}
+                          className="field !pl-10"
+                          placeholder="e.g. Senior Software Developer"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="profile-experience" className="field-label">
+                        Experience Level *
+                      </label>
+                      <div className="relative">
+                        <Award className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <select
+                          id="profile-experience"
+                          name="experience"
+                          value={formData.experience}
+                          onChange={handleInputChange}
+                          className="field !pl-10"
+                          required
+                        >
+                          <option value="">Select experience level</option>
+                          {EXPERIENCE_LEVELS.map((level) => (
+                            <option key={level.value} value={level.value}>
+                              {level.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label htmlFor="profile-portfolio" className="field-label">
+                        Portfolio / Website <span className="normal-case font-normal text-slate-400">(Optional)</span>
+                      </label>
+                      <div className="relative">
+                        <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="profile-portfolio"
+                          type="url"
+                          name="portfolio"
+                          value={formData.portfolio}
+                          onChange={handleInputChange}
+                          className="field !pl-10"
+                          placeholder="https://yourportfolio.com"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label htmlFor="profile-bio" className="field-label mb-0">
+                          Professional Bio *
+                        </label>
+                        <span className="text-xs text-slate-400">
+                          {formData.bio.length} chars
+                        </span>
+                      </div>
+                      <textarea
+                        id="profile-bio"
+                        name="bio"
+                        value={formData.bio}
+                        onChange={handleInputChange}
+                        rows={4}
+                        className="field resize-y"
+                        placeholder="Summarize your core skills, recent accomplishments, and the types of roles you're looking for..."
+                        required
                       />
-                    </label>
+                    </div>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Full Name *</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Email *</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Phone *</label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Job Title *</label>
-                    <input
-                      type="text"
-                      name="title"
-                      value={formData.title}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      placeholder="e.g. Software Developer"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Location *</label>
-                    <input
-                      type="text"
-                      name="location"
-                      value={formData.location}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      placeholder="e.g. San Francisco, CA"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Experience Level *</label>
-                    <select
-                      name="experience"
-                      value={formData.experience}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                      required
-                    >
-                      <option value="">Select experience level</option>
-                      <option value="Entry Level">Entry Level (0-2 years)</option>
-                      <option value="Mid Level">Mid Level (2-5 years)</option>
-                      <option value="Senior Level">Senior Level (5-8 years)</option>
-                      <option value="Lead Level">Lead Level (8+ years)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Professional Bio *</label>
-                  <textarea
-                    name="bio"
-                    value={formData.bio}
-                    onChange={handleInputChange}
-                    rows={4}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                    placeholder="Tell us about yourself, your experience, and what you're passionate about..."
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Portfolio/Website</label>
-                  <input
-                    type="url"
-                    name="portfolio"
-                    value={formData.portfolio}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
-                    placeholder="https://yourportfolio.com"
-                  />
                 </div>
               </div>
             )}
@@ -586,151 +774,217 @@ const Profile = () => {
             {/* Files Tab */}
             {activeTab === 'files' && (
               <div className="space-y-8">
+                {/* Resume Upload Card */}
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Resume *</h3>
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                        Resume (PDF) *
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Required before applying to jobs. Only PDF files are accepted.
+                      </p>
+                    </div>
+                    {formData.resume && (
+                      <span className="chip-success">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Uploaded
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 transition-colors ${
+                      formData.resume
+                        ? 'border-emerald-300 bg-emerald-50/40 dark:border-emerald-800/60 dark:bg-emerald-950/20'
+                        : 'border-slate-300 bg-slate-50/60 hover:border-primary-400 dark:border-slate-700 dark:bg-slate-900/40'
+                    }`}
+                  >
                     {formData.resume ? (
-                      <div className="space-y-4">
-                        <div className="text-green-600 dark:text-green-400">
-                          <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                          <p className="font-semibold">Resume uploaded successfully!</p>
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="flex items-center gap-4 text-center sm:text-left">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                            <FileText className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                              {formData.resumeFileName || 'Resume.pdf'}
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              {resumeFile
+                                ? `Ready to save (${(resumeFile.size / 1024).toFixed(0)} KB)`
+                                : 'Saved on your profile'}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex gap-3 justify-center">
+
+                        <div className="flex flex-wrap items-center justify-center gap-2.5">
                           <button
                             type="button"
-                            onClick={async () => {
-                              try {
-                                const { getResumeUrl } = await import('../services/profileService');
-                                const resumeUrl = await getResumeUrl();
-                                if (resumeUrl) {
-                                  // Open resume in new tab
-                                  window.open(resumeUrl, '_blank');
-                                } else {
-                                  showNotification('Resume not found', 'error');
-                                }
-                              } catch (error) {
-                                console.error('Error viewing resume:', error);
-                                showNotification('Failed to load resume', 'error');
-                              }
-                            }}
-                            className="px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors font-semibold flex items-center gap-2"
+                            onClick={handleViewResume}
+                            className="btn-secondary"
                           >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                            View Resume
+                            <Eye className="w-4 h-4" />
+                            Preview
                           </button>
-                          <button
-                            type="button"
-                            className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-semibold"
-                          >
-                            <label className="cursor-pointer">
-                              Upload New Resume
-                              <input
-                                type="file"
-                                accept=".pdf"
-                                onChange={(e) => handleFileChange(e, 'resume')}
-                                className="hidden"
-                              />
-                            </label>
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <svg className="w-12 h-12 mx-auto mb-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                        <p className="text-gray-600 dark:text-gray-400 mb-4">Upload your resume (PDF only)</p>
-                        <button
-                          type="button"
-                          className="px-6 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-semibold"
-                        >
-                          <label className="cursor-pointer">
-                            Choose Resume File
+                          {!resumeFile && (
+                            <button
+                              type="button"
+                              onClick={handleDownloadResume}
+                              className="btn-secondary"
+                            >
+                              <Download className="w-4 h-4" />
+                              Download
+                            </button>
+                          )}
+                          <label className="btn-primary cursor-pointer">
+                            <Upload className="w-4 h-4" />
+                            Replace PDF
                             <input
                               type="file"
-                              accept=".pdf"
+                              accept=".pdf,application/pdf"
                               onChange={(e) => handleFileChange(e, 'resume')}
                               className="hidden"
                             />
                           </label>
-                        </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+                          <Upload className="w-6 h-6" />
+                        </div>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                          Upload your resume
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          PDF format only
+                        </p>
+                        <label className="btn-primary mt-4 cursor-pointer">
+                          <Upload className="w-4 h-4" />
+                          Choose PDF File
+                          <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            onChange={(e) => handleFileChange(e, 'resume')}
+                            className="hidden"
+                          />
+                        </label>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Profile Picture</h3>
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center">
-                    {formData.profileImage ? (
-                      <div className="space-y-4">
-                        <img 
-                          src={formData.profileImage} 
-                          alt="Profile preview" 
-                          className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-white shadow-lg"
-                        />
-                        <button
-                          type="button"
-                          className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-semibold"
-                        >
-                          <label className="cursor-pointer">
-                            Change Picture
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleFileChange(e, 'profileImage')}
-                              className="hidden"
-                            />
-                          </label>
-                        </button>
-                      </div>
-                    ) : (
-                      <div>
-                        <div className="w-24 h-24 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
-                          <svg className="w-8 h-8 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                          </svg>
-                        </div>
-                        <p className="text-gray-600 dark:text-gray-400 mb-4">Upload a professional profile picture</p>
-                        <button
-                          type="button"
-                          className="px-6 py-3 bg-gray-600 text-white rounded-xl hover:bg-gray-700 transition-colors font-semibold"
-                        >
-                          <label className="cursor-pointer">
-                            Choose Image
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleFileChange(e, 'profileImage')}
-                              className="hidden"
-                            />
-                          </label>
-                        </button>
-                      </div>
+                {/* Profile Picture Card */}
+                <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                        Profile Picture
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        A clear headshot helps employers recognize your profile.
+                      </p>
+                    </div>
+                    {formData.profileImage && (
+                      <span className="chip-success">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Uploaded
+                      </span>
                     )}
+                  </div>
+
+                  <div className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 p-6 sm:p-8">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-20 h-20 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0 flex items-center justify-center">
+                          {formData.profileImage ? (
+                            <img
+                              src={formData.profileImage}
+                              alt="Profile preview"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <User className="w-8 h-8 text-slate-400" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {profilePictureFile
+                              ? profilePictureFile.name
+                              : formData.profileImage
+                              ? 'Current profile photo'
+                              : 'No profile photo uploaded'}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            {profilePictureFile
+                              ? `Ready to save (${(profilePictureFile.size / 1024).toFixed(0)} KB)`
+                              : 'JPG, PNG or WebP image'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <label className="btn-secondary cursor-pointer">
+                        <Camera className="w-4 h-4" />
+                        {formData.profileImage ? 'Change Photo' : 'Choose Image'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileChange(e, 'profileImage')}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Submit Button */}
-            <div className="flex justify-center pt-8 border-t border-gray-200 dark:border-gray-700">
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`px-12 py-4 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 ${
-                  isLoading
-                    ? 'bg-gray-400 dark:bg-gray-600 text-gray-600 dark:text-gray-400 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-primary-600 via-primary-700 to-purple-700 hover:from-primary-700 hover:via-primary-800 hover:to-purple-800 text-white shadow-lg shadow-primary-500/25'
-                }`}
-              >
-                {isLoading ? 'Updating...' : 'Update Profile'}
-              </button>
+            {/* Form Footer */}
+            <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {profilePictureFile || resumeFile
+                  ? 'You have pending file uploads — click Save Profile to apply changes.'
+                  : 'Fields marked with * are required to apply for jobs.'}
+              </p>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                {activeTab === 'basic' ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('files')}
+                    className="btn-secondary"
+                  >
+                    Next: Resume & Photo
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('basic')}
+                    className="btn-secondary"
+                  >
+                    Back to Basic Info
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="btn-primary px-6"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      Save Profile
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </form>

@@ -39,6 +39,8 @@ export const API_ENDPOINTS = {
   // User endpoints
   PROFILE: "/profile",
   UPDATE_PROFILE: "/profile",
+  PROFILE_PICTURE: "/profile/picture",
+  PROFILE_RESUME: "/profile/resume",
 
   // Contact endpoints
   CONTACTS: "/contacts",

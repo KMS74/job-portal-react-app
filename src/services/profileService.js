@@ -15,19 +15,16 @@ export const getProfile = async () => {
 };
 
 /**
- * Create or update user profile
+ * Create a new user profile (POST /profile multipart/form-data)
  * @param {Object} profileData - Profile data (jobTitle, location, etc.)
  * @param {File|null} profilePicture - Profile picture file
  * @param {File|null} resume - Resume file
  */
-export const updateProfile = async (profileData, profilePicture, resume) => {
+export const createProfile = async (profileData, profilePicture, resume) => {
   try {
     const formData = new FormData();
-
-    // Add profile data as JSON string
     formData.append('profile', JSON.stringify(profileData));
 
-    // Add files if provided
     if (profilePicture) {
       formData.append('profilePicture', profilePicture);
     }
@@ -42,7 +39,89 @@ export const updateProfile = async (profileData, profilePicture, resume) => {
       },
     });
 
-    return response.data;
+    return response.data?.data ?? response.data;
+  } catch (error) {
+    console.error('Error creating profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload or replace profile picture (PUT /profile/picture)
+ * @param {File} file - Image file
+ */
+export const uploadProfilePicture = async (file) => {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await httpClient.put(API_ENDPOINTS.PROFILE_PICTURE, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data?.data ?? response.data;
+  } catch (error) {
+    console.error('Error uploading profile picture:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload or replace resume (PUT /profile/resume)
+ * @param {File} file - Resume file
+ */
+export const uploadResume = async (file) => {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await httpClient.put(API_ENDPOINTS.PROFILE_RESUME, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data?.data ?? response.data;
+  } catch (error) {
+    console.error('Error uploading resume:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update user profile.
+ * Uses PUT /profile (and PUT /profile/picture, PUT /profile/resume for attachments) when updating an existing profile,
+ * or POST /profile (multipart) when creating a new profile.
+ * @param {Object} profileData - Profile data (jobTitle, location, etc.)
+ * @param {File|null} profilePicture - Profile picture file
+ * @param {File|null} resume - Resume file
+ * @param {boolean} hasExistingProfile - Whether the user already has a saved profile
+ */
+export const updateProfile = async (
+  profileData,
+  profilePicture,
+  resume,
+  hasExistingProfile = true
+) => {
+  try {
+    if (!hasExistingProfile) {
+      return await createProfile(profileData, profilePicture, resume);
+    }
+
+    const response = await httpClient.put(API_ENDPOINTS.UPDATE_PROFILE, profileData);
+    let latestProfile = response.data?.data ?? response.data;
+
+    if (profilePicture) {
+      latestProfile = await uploadProfilePicture(profilePicture);
+    }
+
+    if (resume) {
+      latestProfile = await uploadResume(resume);
+    }
+
+    return latestProfile;
   } catch (error) {
     console.error('Error updating profile:', error);
     throw error;
@@ -55,7 +134,7 @@ export const updateProfile = async (profileData, profilePicture, resume) => {
  */
 export const getProfilePictureUrl = async () => {
   try {
-    const response = await httpClient.get(`${API_ENDPOINTS.PROFILE}/picture`, {
+    const response = await httpClient.get(API_ENDPOINTS.PROFILE_PICTURE, {
       responseType: 'blob',
     });
 
@@ -72,7 +151,7 @@ export const getProfilePictureUrl = async () => {
  */
 export const downloadResume = async () => {
   try {
-    const response = await httpClient.get(`${API_ENDPOINTS.PROFILE}/resume`, {
+    const response = await httpClient.get(API_ENDPOINTS.PROFILE_RESUME, {
       responseType: 'blob',
     });
 
@@ -96,7 +175,7 @@ export const downloadResume = async () => {
  */
 export const getResumeUrl = async () => {
   try {
-    const response = await httpClient.get(`${API_ENDPOINTS.PROFILE}/resume`, {
+    const response = await httpClient.get(API_ENDPOINTS.PROFILE_RESUME, {
       responseType: 'blob',
     });
 
