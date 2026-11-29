@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useJobs } from '../context/JobContext';
 import { useAuth } from '../context/AuthContext';
+import ApplyJobModal from '../components/ApplyJobModal';
 import * as savedJobService from '../services/savedJobService';
 
 const SORT_OPTIONS = [
@@ -39,6 +40,7 @@ const SavedJobs = () => {
   const [notification, setNotification] = useState(null);
   const [removingJobId, setRemovingJobId] = useState(null);
   const [applyingJobId, setApplyingJobId] = useState(null);
+  const [jobToApply, setJobToApply] = useState(null);
 
   const [sortBy, setSortBy] = useState('postedDate');
   const [sortDir, setSortDir] = useState('desc');
@@ -159,13 +161,20 @@ const SavedJobs = () => {
     }
   };
 
-  const handleQuickApply = async (job) => {
-    setApplyingJobId(job.id);
-    const result = await applyForJob(job);
+  const handleQuickApply = (job) => {
+    setJobToApply(job);
+  };
+
+  const confirmQuickApply = async (coverLetter) => {
+    if (!jobToApply) return;
+    const targetJob = jobToApply;
+    setApplyingJobId(targetJob.id);
+    const result = await applyForJob(targetJob, coverLetter);
     setApplyingJobId(null);
+    setJobToApply(null);
 
     if (result.success) {
-      showNotification(`Application submitted for "${job.title}"!`, 'success');
+      showNotification(`Application submitted for "${targetJob.title}"!`, 'success');
     } else if (result.requiresProfile) {
       showNotification(result.error, 'error', { to: '/profile', label: 'Complete Profile' });
     } else {
@@ -677,6 +686,14 @@ const SavedJobs = () => {
           </>
         )}
       </div>
+
+      <ApplyJobModal
+        isOpen={Boolean(jobToApply)}
+        onClose={() => setJobToApply(null)}
+        onSubmit={confirmQuickApply}
+        job={jobToApply}
+        isSubmitting={Boolean(jobToApply && applyingJobId === jobToApply.id)}
+      />
     </div>
   );
 };

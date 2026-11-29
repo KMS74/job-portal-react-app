@@ -4,6 +4,7 @@ import { useJobs } from '../context/JobContext'
 import { useJobsData } from '../contexts/JobsDataContext'
 import { useAuth } from '../context/AuthContext'
 import ConfirmationModal from '../components/ConfirmationModal'
+import ApplyJobModal from '../components/ApplyJobModal'
 
 const JobDetail = () => {
   const { id } = useParams()
@@ -51,8 +52,9 @@ const JobDetail = () => {
     setShowApplyModal(true)
   }
 
-  const confirmApply = async () => {
-    const result = await applyForJob(job)
+  const confirmApply = async (coverLetter = '') => {
+    const result = await applyForJob(job, coverLetter)
+    setShowApplyModal(false)
     if (result.success) {
       showNotification(result.message, 'success')
     } else {
@@ -457,16 +459,12 @@ const JobDetail = () => {
         </div>
       </div>
 
-      {/* Apply Confirmation Modal */}
-      <ConfirmationModal
+      {/* Apply Modal */}
+      <ApplyJobModal
         isOpen={showApplyModal}
         onClose={() => setShowApplyModal(false)}
-        onConfirm={confirmApply}
-        title="Apply for this Job?"
-        message={`You are about to apply for the position of ${job?.title} at ${job?.company}. Make sure your profile is up to date before submitting your application.`}
-        confirmText="Yes, Apply"
-        cancelText="Cancel"
-        type="success"
+        onSubmit={confirmApply}
+        job={job}
       />
 
       {/* Withdraw Confirmation Modal */}

@@ -28,6 +28,7 @@ import { useJobsData } from '../contexts/JobsDataContext'
 import { useAuth } from '../context/AuthContext'
 import RefreshButton from '../components/RefreshButton'
 import ConfirmationModal from '../components/ConfirmationModal'
+import ApplyJobModal from '../components/ApplyJobModal'
 import CompanyLogo from '../components/CompanyLogo'
 import { formatSalary, timeAgo } from '../utils/format'
 
@@ -173,15 +174,16 @@ const Jobs = () => {
     setShowApplyModal(true)
   }
 
-  const confirmApply = async () => {
+  const confirmApply = async (coverLetter = '') => {
     if (!selectedJob) return
-    const result = await applyForJob(selectedJob)
+    const result = await applyForJob(selectedJob, coverLetter)
     if (result.success) {
       showNotification(result.message, 'success')
     } else {
       showNotification(result.error, 'error')
       if (result.requiresProfile) setTimeout(() => navigate('/profile'), 2000)
     }
+    setShowApplyModal(false)
     setSelectedJob(null)
   }
 
@@ -627,15 +629,14 @@ const Jobs = () => {
         )}
       </div>
 
-      <ConfirmationModal
+      <ApplyJobModal
         isOpen={showApplyModal}
-        onClose={() => setShowApplyModal(false)}
-        onConfirm={confirmApply}
-        title="Apply for this job?"
-        message={selectedJob ? `You're applying for ${selectedJob.title} at ${selectedJob.company}. Make sure your profile is up to date before submitting.` : ''}
-        confirmText="Submit application"
-        cancelText="Cancel"
-        type="success"
+        onClose={() => {
+          setShowApplyModal(false)
+          setSelectedJob(null)
+        }}
+        onSubmit={confirmApply}
+        job={selectedJob}
       />
 
       <ConfirmationModal
