@@ -8,11 +8,9 @@ import { API_ENDPOINTS } from '../config/api';
  */
 export const applyForJob = async (jobId, coverLetter = '') => {
   try {
-    const response = await httpClient.post(API_ENDPOINTS.APPLY_JOB, {
-      jobId,
-      coverLetter
-    });
-    return response.data;
+    const payload = coverLetter ? { coverLetter } : {};
+    const response = await httpClient.post(API_ENDPOINTS.APPLY_JOB(jobId), payload);
+    return response.data?.data ?? response.data;
   } catch (error) {
     console.error('Error applying for job:', error);
     throw error;
@@ -25,7 +23,8 @@ export const applyForJob = async (jobId, coverLetter = '') => {
  */
 export const withdrawApplication = async (jobId) => {
   try {
-    await httpClient.delete(API_ENDPOINTS.WITHDRAW_APPLICATION(jobId));
+    const response = await httpClient.patch(API_ENDPOINTS.WITHDRAW_APPLICATION(jobId));
+    return response.data?.data ?? response.data;
   } catch (error) {
     console.error('Error withdrawing application:', error);
     throw error;
@@ -33,11 +32,23 @@ export const withdrawApplication = async (jobId) => {
 };
 
 /**
- * Get all applications for the current user
+ * Get paginated applications for the current user
  */
-export const getMyApplications = async () => {
+export const getMyApplications = async ({
+  page = 0,
+  size = 10,
+  sortBy = 'appliedAt',
+  sortDir = 'desc',
+  status,
+} = {}) => {
   try {
-    const response = await httpClient.get(API_ENDPOINTS.MY_APPLICATIONS);
+    const params = {
+      page,
+      size,
+      sort: `${sortBy},${sortDir}`,
+      ...(status ? { status } : {}),
+    };
+    const response = await httpClient.get(API_ENDPOINTS.MY_APPLICATIONS, { params });
     return response.data;
   } catch (error) {
     console.error('Error fetching applications:', error);

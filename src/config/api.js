@@ -76,10 +76,10 @@ export const API_ENDPOINTS = {
 
   // Job Application endpoints
   JOB_APPLICATIONS: "/job-applications",
-  APPLY_JOB: "/job-applications",
-  WITHDRAW_APPLICATION: (jobId) => `/job-applications/${jobId}`,
-  MY_APPLICATIONS: "/job-applications/my-applications",
-  APPLIED_JOB_IDS: "/job-applications/applied-job-ids",
+  APPLY_JOB: (jobId) => `/job-applications/${jobId}`,
+  WITHDRAW_APPLICATION: (jobId) => `/job-applications/${jobId}/withdraw`,
+  MY_APPLICATIONS: "/job-applications",
+  APPLIED_JOB_IDS: "/job-applications/ids",
   CHECK_APPLIED: (jobId) => `/job-applications/check/${jobId}`,
   APPLICATIONS_BY_JOB: (jobId) => `/job-applications/job/${jobId}`,
   COMPANY_APPLICATIONS: "/job-applications/company-applications",

@@ -6,7 +6,7 @@ import ConfirmationModal from '../components/ConfirmationModal';
 
 const AppliedJobs = () => {
   const { appliedJobs, withdrawApplication } = useJobs();
-  const { user, isJobSeeker, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isJobSeeker, isAuthenticated, isLoading: authLoading } = useAuth();
   const [notification, setNotification] = useState(null);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [jobToWithdraw, setJobToWithdraw] = useState(null);
@@ -24,6 +24,7 @@ const AppliedJobs = () => {
   const confirmWithdraw = async () => {
     if (jobToWithdraw) {
       const result = await withdrawApplication(jobToWithdraw);
+      setShowWithdrawModal(false);
       if (result.success) {
         showNotification(result.message, 'success');
       } else {
@@ -33,8 +34,22 @@ const AppliedJobs = () => {
     }
   };
 
-  const formatSalary = (min, max) => {
-    return `$${(min / 1000).toFixed(0)}k - $${(max / 1000).toFixed(0)}k`;
+  const formatSalary = (min, max, currency = 'USD', period = 'year', fallbackSalary = '') => {
+    const minNum = min != null && min !== '' ? Number(min) : NaN;
+    const maxNum = max != null && max !== '' ? Number(max) : NaN;
+
+    if (!Number.isNaN(minNum) && !Number.isNaN(maxNum)) {
+      const symbol = currency === 'USD' ? '$' : `${currency} `;
+      const fmt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`);
+      const suffix = period && period !== 'year' ? `/${period}` : '';
+      return `${symbol}${fmt(minNum)} - ${symbol}${fmt(maxNum)}${suffix}`;
+    }
+
+    if (typeof fallbackSalary === 'string' && fallbackSalary.trim() && !fallbackSalary.includes('NaN')) {
+      return fallbackSalary;
+    }
+
+    return null;
   };
 
   const getTimeAgo = (dateString) => {
@@ -171,82 +186,127 @@ const AppliedJobs = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6">
-            {appliedJobs
+            {[...appliedJobs]
               .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt))
-              .map((job) => (
+              .map((job) => {
+                const companyLabel = job.companyName || job.company || 'Company';
+                const salaryDisplay = formatSalary(
+                  job.salaryMin,
+                  job.salaryMax,
+                  job.salaryCurrency,
+                  job.salaryPeriod,
+                  job.salary
+                );
+                const isWithdrawn = job.status?.toUpperCase() === 'WITHDRAWN';
+
+                return (
               <div
-                key={job.applicationId}
-                className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-lg border border-white/20 dark:border-gray-700/20 p-8 hover:shadow-xl transition-all duration-300"
+                key={job.applicationId || job.id}
+                className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-lg border border-white/20 dark:border-gray-700/20 p-6 sm:p-8 hover:shadow-xl transition-all duration-300"
               >
-                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-start space-x-6 mb-6">
-                      <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-2xl w-16 h-16 flex items-center justify-center">
-                        <img
-                          src={job.companyLogo}
-                          alt={`${job.companyName || job.company} logo`}
-                          className="w-12 h-12 object-contain"
-                          onError={(e) => {
-                            e.target.style.display = 'none';
-                            e.target.nextSibling.style.display = 'flex';
-                          }}
-                        />
-                        <div className="text-2xl font-bold text-primary-600 dark:text-primary-400 hidden w-12 h-12 items-center justify-center">
-                          {(job.companyName || job.company || 'C').charAt(0)}
+                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start space-x-4 sm:space-x-6">
+                      <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-2xl w-16 h-16 flex items-center justify-center shrink-0">
+                        {job.companyLogo ? (
+                          <img
+                            src={job.companyLogo}
+                            alt={`${companyLabel} logo`}
+                            className="w-12 h-12 object-contain"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              if (e.target.nextSibling) {
+                                e.target.nextSibling.style.display = 'flex';
+                              }
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className={`text-2xl font-bold text-primary-600 dark:text-primary-400 w-12 h-12 items-center justify-center ${
+                            job.companyLogo ? 'hidden' : 'flex'
+                          }`}
+                        >
+                          {companyLabel.charAt(0)}
                         </div>
                       </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                           <Link
                             to={`/jobs/${job.id}`}
-                            className="text-2xl font-bold text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                            className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
                           >
                             {job.title}
                           </Link>
-                          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(job.status)}`}>
+                          <span className={`px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${getStatusColor(job.status)}`}>
                             {job.status}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center text-gray-600 dark:text-gray-400 space-x-4 mb-4">
-                          <span className="text-lg font-semibold text-primary-600 dark:text-primary-400">{job.companyName || job.company}</span>
-                          <span>•</span>
-                          <span className="flex items-center">
-                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            {job.location}
+                        <div className="flex flex-wrap items-center text-gray-600 dark:text-gray-400 gap-x-3 gap-y-1 mb-4">
+                          <span className="text-base sm:text-lg font-semibold text-primary-600 dark:text-primary-400">
+                            {companyLabel}
                           </span>
-                          <span>•</span>
-                          <span>{job.jobType}</span>
+                          {job.location && (
+                            <>
+                              <span>•</span>
+                              <span className="flex items-center">
+                                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                {job.location}
+                              </span>
+                            </>
+                          )}
+                          {job.jobType && (
+                            <>
+                              <span>•</span>
+                              <span>{job.jobType}</span>
+                            </>
+                          )}
                         </div>
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            job.workType === 'Remote'
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                              : job.workType === 'Hybrid'
-                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                              : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                          }`}>
-                            {job.workType}
-                          </span>
-                          <span className="bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300 px-3 py-1 rounded-full text-sm font-medium">
-                            {job.category}
-                          </span>
-                          <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 px-3 py-1 rounded-full text-sm font-medium">
-                            {job.experienceLevel}
-                          </span>
-                        </div>
+                        {(job.workType || job.category || job.experienceLevel) && (
+                          <div className="flex flex-wrap gap-2 mb-4">
+                            {job.workType && (
+                              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                job.workType === 'Remote'
+                                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                                  : job.workType === 'Hybrid'
+                                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                              }`}>
+                                {job.workType}
+                              </span>
+                            )}
+                            {job.category && (
+                              <span className="bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300 px-3 py-1 rounded-full text-sm font-medium">
+                                {job.category}
+                              </span>
+                            )}
+                            {job.experienceLevel && (
+                              <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 px-3 py-1 rounded-full text-sm font-medium">
+                                {job.experienceLevel}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {job.coverLetter && (
+                          <p className="text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 rounded-xl px-3.5 py-2.5 mb-3 line-clamp-2">
+                            <span className="font-semibold text-gray-700 dark:text-gray-200">Cover letter: </span>
+                            {job.coverLetter}
+                          </p>
+                        )}
                         <div className="text-sm text-gray-500 dark:text-gray-400">
                           Applied {getTimeAgo(job.appliedAt)} • Application ID: {job.applicationId}
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div className="lg:ml-8 text-center lg:text-right">
-                    <div className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent mb-4">
-                      {formatSalary(job.salaryMin, job.salaryMax)}
-                    </div>
+                  <div className="lg:ml-8 text-center lg:text-right shrink-0">
+                    {salaryDisplay && (
+                      <div className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent mb-4">
+                        {salaryDisplay}
+                      </div>
+                    )}
                     <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
                       <Link
                         to={`/jobs/${job.id}`}
@@ -254,17 +314,20 @@ const AppliedJobs = () => {
                       >
                         View Job
                       </Link>
-                      <button
-                        onClick={() => handleWithdraw(job.id)}
-                        className="px-6 py-2 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-semibold"
-                      >
-                        Withdraw
-                      </button>
+                      {!isWithdrawn && (
+                        <button
+                          onClick={() => handleWithdraw(job.id)}
+                          className="px-6 py-2 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-semibold"
+                        >
+                          Withdraw
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
-            ))}
+                );
+              })}
           </div>
         )}
       </div>

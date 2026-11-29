@@ -16,6 +16,7 @@ export const useJobs = () => {
 
 export const JobProvider = ({ children }) => {
   const [appliedJobs, setAppliedJobs] = useState([]);
+  const [appliedJobIds, setAppliedJobIds] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
   const [savedJobIds, setSavedJobIds] = useState([]);
   const [postedJobs, setPostedJobs] = useState([]);
@@ -28,26 +29,45 @@ export const JobProvider = ({ children }) => {
     if (user) {
       // Load job seeker data
       if (user.role === 'ROLE_JOB_SEEKER') {
-        // Load applied jobs from backend
+        // Load applied jobs & IDs from backend
         const loadAppliedJobs = async () => {
           try {
-            const applicationsData = await jobApplicationService.getMyApplications();
-            // Transform backend data to match frontend format
-            const transformedApplications = applicationsData.map(app => ({
-              ...app.job,
+            const [idsData, pageData] = await Promise.all([
+              jobApplicationService.getAppliedJobIds(),
+              jobApplicationService.getMyApplications({ page: 0, size: 50 }),
+            ]);
+            const content = Array.isArray(pageData?.content)
+              ? pageData.content
+              : Array.isArray(pageData)
+                ? pageData
+                : [];
+            const transformedApplications = content.map(app => ({
+              ...(app.job || {}),
+              id: app.jobId ?? app.job?.id,
+              title: app.jobTitle ?? app.job?.title,
+              companyId: app.companyId ?? app.job?.companyId,
+              companyName: app.companyName ?? app.job?.companyName,
+              companyLogo: app.companyLogo ?? app.job?.companyLogo,
               appliedAt: app.appliedAt,
               status: app.status,
               applicationId: app.id,
               coverLetter: app.coverLetter
             }));
             setAppliedJobs(transformedApplications);
+            setAppliedJobIds(
+              Array.isArray(idsData)
+                ? idsData
+                : transformedApplications.filter(a => a.status !== 'WITHDRAWN').map(a => a.id)
+            );
           } catch (error) {
             console.error('Error loading applied jobs from backend:', error);
             // Fallback to localStorage if backend fails
             const localAppliedJobs = localStorage.getItem(`appliedJobs_${user.userId}`);
             if (localAppliedJobs) {
               try {
-                setAppliedJobs(JSON.parse(localAppliedJobs));
+                const parsed = JSON.parse(localAppliedJobs);
+                setAppliedJobs(parsed);
+                setAppliedJobIds(parsed.map(a => a.id));
               } catch (err) {
                 console.error('Error loading applied jobs from localStorage:', err);
               }
@@ -113,6 +133,7 @@ export const JobProvider = ({ children }) => {
     } else {
       // Clear data when user logs out
       setAppliedJobs([]);
+      setAppliedJobIds([]);
       setSavedJobs([]);
       setSavedJobIds([]);
       setPostedJobs([]);
@@ -146,7 +167,7 @@ export const JobProvider = ({ children }) => {
       return { success: false, error: 'Please complete your profile before applying for jobs', requiresProfile: true };
     }
 
-    const isAlreadyApplied = appliedJobs.some(appliedJob => appliedJob.id === job.id);
+    const isAlreadyApplied = appliedJobIds.includes(job.id);
     if (isAlreadyApplied) {
       return { success: false, error: 'You have already applied for this job' };
     }
@@ -164,7 +185,8 @@ export const JobProvider = ({ children }) => {
         coverLetter: application.coverLetter
       };
 
-      setAppliedJobs(prev => [...prev, applicationData]);
+      setAppliedJobIds(prev => (prev.includes(job.id) ? prev : [...prev, job.id]));
+      setAppliedJobs(prev => [applicationData, ...prev.filter(a => a.id !== job.id)]);
 
       // Update the applications count in the jobs list
       updateJobApplicationsCount(job.id, true);
@@ -172,7 +194,10 @@ export const JobProvider = ({ children }) => {
       return { success: true, message: 'Application submitted successfully!' };
     } catch (error) {
       console.error('Error applying for job:', error);
-      return { success: false, error: error.response?.data?.message || 'Failed to apply for job' };
+      return {
+        success: false,
+        error: error.response?.data?.errorMessage || error.response?.data?.message || 'Failed to apply for job',
+      };
     }
   };
 
@@ -220,7 +245,7 @@ export const JobProvider = ({ children }) => {
   };
 
   const isJobApplied = (jobId) => {
-    return appliedJobs.some(job => job.id === jobId);
+    return appliedJobIds.includes(jobId);
   };
 
   const isJobSaved = (jobId) => {
@@ -232,7 +257,7 @@ export const JobProvider = ({ children }) => {
       return { success: false, error: 'Only job seekers can withdraw applications' };
     }
 
-    const isApplied = appliedJobs.some(job => job.id === jobId);
+    const isApplied = appliedJobIds.includes(jobId);
     if (!isApplied) {
       return { success: false, error: 'You have not applied for this job' };
     }
@@ -242,6 +267,7 @@ export const JobProvider = ({ children }) => {
       await jobApplicationService.withdrawApplication(jobId);
 
       // Update local state
+      setAppliedJobIds(prev => prev.filter(id => id !== jobId));
       setAppliedJobs(prev => prev.filter(job => job.id !== jobId));
 
       // Update the applications count in the jobs list
@@ -365,7 +391,7 @@ export const JobProvider = ({ children }) => {
     isJobSaved,
     withdrawApplication,
     getApplicationStatus,
-    totalAppliedJobs: appliedJobs.length,
+    totalAppliedJobs: appliedJobIds.length,
     totalSavedJobs: savedJobIds.length,
 
     // Employer functionality
