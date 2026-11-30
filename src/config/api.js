@@ -81,9 +81,15 @@ export const API_ENDPOINTS = {
   MY_APPLICATIONS: "/job-applications",
   APPLIED_JOB_IDS: "/job-applications/ids",
   CHECK_APPLIED: (jobId) => `/job-applications/check/${jobId}`,
-  APPLICATIONS_BY_JOB: (jobId) => `/job-applications/job/${jobId}`,
-  COMPANY_APPLICATIONS: "/job-applications/company-applications",
-  UPDATE_APPLICATION_STATUS: (applicationId) => `/job-applications/${applicationId}/status`,
+  APPLICATIONS_BY_JOB: (jobId) => `/employer/jobs/${jobId}/applications`,
+  COMPANY_APPLICATIONS: "/employer/applications",
+  EMPLOYER_APPLICATIONS: "/employer/applications",
+  EMPLOYER_APPLICATION_BY_ID: (applicationId) => `/employer/applications/${applicationId}`,
+  EMPLOYER_JOB_APPLICATIONS: (jobId) => `/employer/jobs/${jobId}/applications`,
+  UPDATE_APPLICATION_STATUS: (applicationId) => `/employer/applications/${applicationId}/status`,
+  UPDATE_APPLICATION_NOTES: (applicationId) => `/employer/applications/${applicationId}/notes`,
+  APPLICATION_RESUME: (applicationId) => `/employer/applications/${applicationId}/resume`,
+  APPLICATION_PROFILE_PICTURE: (applicationId) => `/employer/applications/${applicationId}/profile-picture`,
 };
 
 // HTTP Headers

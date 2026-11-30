@@ -1,9 +1,50 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowDownUp,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Clock,
+  Eye,
+  MapPin,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useJobsData } from '../contexts/JobsDataContext';
 import httpClient from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
+
+const STATUS_FILTERS = [
+  { value: '', label: 'All' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'CLOSED', label: 'Closed' },
+  { value: 'DRAFT', label: 'Draft' },
+];
+
+const getStatusSelectClasses = (status) => {
+  switch (status?.toUpperCase()) {
+    case 'ACTIVE':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60';
+    case 'CLOSED':
+      return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/60';
+    default:
+      return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60';
+  }
+};
+
+const getWorkTypeBadgeClasses = (workType) => {
+  switch (workType) {
+    case 'Remote':
+      return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300';
+    case 'Hybrid':
+      return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+    default:
+      return 'bg-slate-100 text-slate-700 dark:bg-slate-700/70 dark:text-slate-300';
+  }
+};
 
 const MyJobs = () => {
   const { isEmployer, isAuthenticated } = useAuth();
@@ -18,6 +59,7 @@ const MyJobs = () => {
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [jobToDelete, setJobToDelete] = useState(null);
   const [companyInfo, setCompanyInfo] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
   const [sortBy, setSortBy] = useState('postedDate');
   const [sortDir, setSortDir] = useState('desc');
   const [pageNumber, setPageNumber] = useState(0);
@@ -34,6 +76,7 @@ const MyJobs = () => {
           page: pageNumber,
           size: pageSize,
           sort: `${sortBy},${sortDir}`,
+          ...(statusFilter ? { status: statusFilter } : {}),
         },
       });
       const pageData = response.data;
@@ -66,7 +109,7 @@ const MyJobs = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [pageNumber, pageSize, sortBy, sortDir]);
+  }, [pageNumber, pageSize, sortBy, sortDir, statusFilter]);
 
   useEffect(() => {
     if (isAuthenticated && isEmployer) {
@@ -146,7 +189,13 @@ const MyJobs = () => {
   };
 
   const formatSalary = (min, max, currency = 'USD') => {
-    return `${currency} ${(min / 1000).toFixed(0)}k - ${(max / 1000).toFixed(0)}k`;
+    if (min == null && max == null) return 'Not specified';
+    const symbol = currency === 'USD' ? '$' : `${currency} `;
+    const fmt = (val) => (val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`);
+    if (min != null && max != null) {
+      return `${symbol}${fmt(Number(min))} – ${symbol}${fmt(Number(max))}`;
+    }
+    return `${symbol}${fmt(Number(min ?? max))}`;
   };
 
   const getTimeAgo = (dateString) => {
@@ -178,41 +227,50 @@ const MyJobs = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-10 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            My Posted Jobs
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Manage your job postings and update their status
-          </p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 dark:from-primary-400 dark:via-purple-400 dark:to-primary-300 bg-clip-text text-transparent">
+              My Posted Jobs
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1.5">
+              Manage your job postings, track applicants, and update listing status
+            </p>
+          </div>
+          <Link
+            to="/employer/post-job"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-700 hover:to-purple-700 text-white font-semibold shadow-md transition-all self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            Post New Job
+          </Link>
         </div>
 
         {/* Company Info */}
         {companyInfo && (
-          <div className="mb-6">
+          <div className="mb-6 bg-white/85 dark:bg-gray-800/85 backdrop-blur-lg rounded-2xl border border-white/40 dark:border-gray-700/50 p-4 sm:p-5 shadow-sm">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-primary-500 to-purple-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+              <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md overflow-hidden">
                 {companyInfo.logo ? (
                   <img
                     src={companyInfo.logo}
                     alt={companyInfo.name}
-                    className="w-full h-full object-cover rounded-xl"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-2xl font-bold text-white">
+                  <span className="text-xl font-bold text-white">
                     {companyInfo.name?.charAt(0) || 'C'}
                   </span>
                 )}
               </div>
-              <div className="flex-1">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-0.5">
+              <div className="flex-1 min-w-0">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white truncate">
                   {companyInfo.name}
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Company Jobs Dashboard • {totalElements} {totalElements === 1 ? 'Job' : 'Jobs'} Posted
+                  Company Jobs Dashboard • {totalElements} {totalElements === 1 ? 'Job' : 'Jobs'} {statusFilter ? `(${statusFilter.toLowerCase()})` : 'Posted'}
                 </p>
               </div>
             </div>
@@ -231,11 +289,44 @@ const MyJobs = () => {
           </div>
         )}
 
-        {/* Sorting and Pagination Controls */}
-        <div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4">
-          <div className="flex flex-wrap items-center gap-4">
+        {/* Filter, Sorting and Pagination Controls */}
+        <div className="mb-6 bg-white/85 dark:bg-gray-800/85 backdrop-blur-lg rounded-2xl border border-white/40 dark:border-gray-700/50 shadow-md p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Status Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jobs by status">
+              {STATUS_FILTERS.map((filter) => {
+                const isActive = statusFilter === filter.value;
+                return (
+                  <button
+                    key={filter.value || 'ALL'}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(filter.value);
+                      setPageNumber(0);
+                    }}
+                    className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-primary-600 to-purple-600 text-white shadow-sm'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700/70 dark:text-gray-300 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              {totalElements} {totalElements === 1 ? 'job' : 'jobs'} total
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700/60">
             <div className="flex items-center gap-2">
-              <label htmlFor="jobs-sort-by" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Sort by</label>
+              <label htmlFor="jobs-sort-by" className="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                <ArrowDownUp className="w-4 h-4 text-gray-500" />
+                Sort
+              </label>
               <select
                 id="jobs-sort-by"
                 value={sortBy}
@@ -243,7 +334,7 @@ const MyJobs = () => {
                   setSortBy(event.target.value);
                   setPageNumber(0);
                 }}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               >
                 <option value="postedDate">Posted date</option>
                 <option value="title">Job title</option>
@@ -252,21 +343,27 @@ const MyJobs = () => {
               </select>
             </div>
 
-            <div className="flex items-center gap-2">
-              <label htmlFor="jobs-sort-direction" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Direction</label>
-              <select
-                id="jobs-sort-direction"
-                value={sortDir}
-                onChange={(event) => {
-                  setSortDir(event.target.value);
-                  setPageNumber(0);
-                }}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="desc">Descending</option>
-                <option value="asc">Ascending</option>
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+                setPageNumber(0);
+              }}
+              aria-label={`Sort direction: ${sortDir === 'desc' ? 'Descending' : 'Ascending'}`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+            >
+              {sortDir === 'desc' ? (
+                <>
+                  <ArrowDownWideNarrow className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                  <span>Desc</span>
+                </>
+              ) : (
+                <>
+                  <ArrowUpNarrowWide className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                  <span>Asc</span>
+                </>
+              )}
+            </button>
 
             <div className="flex items-center gap-2">
               <label htmlFor="jobs-page-size" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Per page</label>
@@ -277,7 +374,7 @@ const MyJobs = () => {
                   setPageSize(Number(event.target.value));
                   setPageNumber(0);
                 }}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               >
                 <option value="5">5</option>
                 <option value="10">10</option>
@@ -285,10 +382,6 @@ const MyJobs = () => {
                 <option value="50">50</option>
               </select>
             </div>
-
-            <p className="ml-auto text-sm font-medium text-gray-600 dark:text-gray-400">
-              {totalElements} {totalElements === 1 ? 'job' : 'jobs'} total
-            </p>
           </div>
         </div>
 
@@ -330,180 +423,165 @@ const MyJobs = () => {
           </div>
         ) : (
           /* Jobs Table */
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+          <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-lg rounded-2xl border border-white/40 dark:border-gray-700/50 shadow-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gradient-to-r from-primary-600 to-purple-600 text-white">
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-5 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Job Title
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Location
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
-                      Type
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
+                      Work & Level
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Salary
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Applicants
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Posted
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
+                    <th className="px-5 py-3.5 text-right text-xs font-bold uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                <tbody className="divide-y divide-gray-200/80 dark:divide-gray-700/70">
                   {jobs.map((job) => (
                     <tr
                       key={job.id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors relative"
+                      className="hover:bg-gray-50/80 dark:hover:bg-gray-700/40 transition-colors relative"
                     >
                       {/* Job Title */}
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-4 min-w-[200px]">
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                          <Link
+                            to={`/jobs/${job.id}`}
+                            className="text-sm font-bold text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors line-clamp-1"
+                          >
                             {job.title}
-                          </h3>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            {job.category}
+                          </Link>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
+                            {[job.category, job.jobType].filter(Boolean).join(' • ')}
                           </p>
                         </div>
                       </td>
 
                       {/* Location */}
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900 dark:text-white">
-                          {job.location}
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+                          <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                          <span>{job.location}</span>
                         </div>
                       </td>
 
-                      {/* Type */}
-                      <td className="px-6 py-4">
+                      {/* Work & Level */}
+                      <td className="px-4 py-4 whitespace-nowrap">
                         <div className="flex flex-col gap-1">
-                          <span className="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-xs rounded font-medium w-fit">
-                            {job.workType}
-                          </span>
-                          <span className="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs rounded font-medium w-fit">
-                            {job.experienceLevel}
-                          </span>
+                          {job.workType && (
+                            <span className={`px-2.5 py-0.5 text-xs rounded-full font-medium w-fit ${getWorkTypeBadgeClasses(job.workType)}`}>
+                              {job.workType}
+                            </span>
+                          )}
+                          {job.experienceLevel && (
+                            <span className="px-2.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs rounded-full font-medium w-fit">
+                              {job.experienceLevel}
+                            </span>
+                          )}
                         </div>
                       </td>
 
                       {/* Salary */}
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-semibold text-green-700 dark:text-green-400">
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                           {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency)}
                         </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          per {job.salaryPeriod}
-                        </div>
+                        {job.salaryPeriod && (
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            per {job.salaryPeriod}
+                          </div>
+                        )}
                       </td>
 
                       {/* Applicants */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <svg className="w-5 h-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                          </svg>
-                          <span className="text-sm font-bold text-gray-900 dark:text-white">
-                            {job.applicationsCount || 0}
-                          </span>
-                        </div>
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <Link
+                          to={`/job-applicants/${job.id}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors text-sm font-bold"
+                          title="View Applicants"
+                        >
+                          <Users className="w-3.5 h-3.5" />
+                          <span>{job.applicationsCount || 0}</span>
+                        </Link>
                       </td>
 
                       {/* Posted */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          {getTimeAgo(job.postedDate)}
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
+                          <Clock className="w-3.5 h-3.5 text-gray-400" />
+                          <span>{getTimeAgo(job.postedDate)}</span>
                         </div>
                       </td>
 
-                      {/* Status Buttons */}
-                      <td className="px-6 py-4">
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => handleStatusChange(job.id, 'ACTIVE')}
-                            disabled={updatingJobId === job.id || job.status === 'ACTIVE'}
-                            title="Set to Active"
-                            className={`px-2 py-1 rounded text-xs font-bold transition-all ${
-                              job.status === 'ACTIVE'
-                                ? 'bg-green-600 text-white'
-                                : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-green-100 dark:hover:bg-green-900/30'
-                            } disabled:opacity-50 disabled:cursor-not-allowed`}
-                          >
-                            A
-                          </button>
-                          <button
-                            onClick={() => handleStatusChange(job.id, 'CLOSED')}
-                            disabled={updatingJobId === job.id || job.status === 'CLOSED'}
-                            title="Set to Closed"
-                            className={`px-2 py-1 rounded text-xs font-bold transition-all ${
-                              job.status === 'CLOSED'
-                                ? 'bg-red-600 text-white'
-                                : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-red-100 dark:hover:bg-red-900/30'
-                            } disabled:opacity-50 disabled:cursor-not-allowed`}
-                          >
-                            C
-                          </button>
-                          <button
-                            onClick={() => handleStatusChange(job.id, 'DRAFT')}
-                            disabled={updatingJobId === job.id || job.status === 'DRAFT'}
-                            title="Set to Draft"
-                            className={`px-2 py-1 rounded text-xs font-bold transition-all ${
-                              job.status === 'DRAFT'
-                                ? 'bg-yellow-600 text-white'
-                                : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-yellow-100 dark:hover:bg-yellow-900/30'
-                            } disabled:opacity-50 disabled:cursor-not-allowed`}
-                          >
-                            D
-                          </button>
-                        </div>
+                      {/* Status Selector */}
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <select
+                          aria-label={`Change status for ${job.title}`}
+                          value={job.status}
+                          disabled={updatingJobId === job.id}
+                          onChange={(e) => handleStatusChange(job.id, e.target.value)}
+                          className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold outline-none cursor-pointer transition-colors disabled:opacity-50 ${getStatusSelectClasses(job.status)}`}
+                        >
+                          <option value="ACTIVE">Active</option>
+                          <option value="CLOSED">Closed</option>
+                          <option value="DRAFT">Draft</option>
+                        </select>
                       </td>
 
                       {/* Actions */}
-                      <td className="px-6 py-4">
-                        <div className="flex flex-wrap gap-2">
+                      <td className="px-5 py-4 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <Link
                             to={`/job-applicants/${job.id}`}
-                            className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded text-xs font-semibold transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-700 hover:to-purple-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
                             title="View Applicants"
                           >
-                            Applicants
+                            <Users className="w-3.5 h-3.5" />
+                            <span>Applicants</span>
                           </Link>
                           <Link
                             to={`/jobs/${job.id}`}
-                            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-600 hover:text-primary-600 dark:hover:text-primary-400 rounded text-xs font-semibold transition-colors"
+                            className="p-2 rounded-xl border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-primary-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors"
                             title="View Job Details"
+                            aria-label={`View ${job.title}`}
                           >
-                            View
+                            <Eye className="w-4 h-4" />
                           </Link>
                           <Link
                             to={`/employer/jobs/${job.id}/edit`}
-                            className="px-3 py-1.5 border border-primary-600 text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-900/30 rounded text-xs font-semibold transition-colors"
-                            title="Edit job"
+                            className="p-2 rounded-xl border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-primary-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors"
+                            title="Edit Job"
+                            aria-label={`Edit ${job.title}`}
                           >
-                            Edit
+                            <Pencil className="w-4 h-4" />
                           </Link>
                           <button
                             type="button"
                             onClick={() => setJobToDelete(job)}
                             disabled={deletingJobId === job.id || updatingJobId === job.id}
-                            className="px-3 py-1.5 border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900/70 dark:text-red-400 dark:hover:bg-red-900/30 rounded text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                            title="Delete job"
+                            className="p-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                            title="Delete Job"
+                            aria-label={`Delete ${job.title}`}
                           >
-                            Delete
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
