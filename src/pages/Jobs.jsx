@@ -524,8 +524,8 @@ const Jobs = () => {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2 md:flex-nowrap md:justify-end">
-                          {!isEmployer && renderApplyAction(job)}
-                          {!isEmployer && (!isAuthenticated || isJobSeeker) && (
+                          {(!isAuthenticated || isJobSeeker) && renderApplyAction(job)}
+                          {(!isAuthenticated || isJobSeeker) && (
                             <button
                               onClick={() => handleSaveToggle(job)}
                               aria-pressed={saved}

@@ -1,6 +1,20 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const ThemeContext = createContext()
+const THEME_STORAGE_KEY = 'job-portal-theme'
+
+const getInitialTheme = () => {
+  if (typeof document !== 'undefined') {
+    if (document.documentElement.classList.contains('dark')) return 'dark'
+    if (document.documentElement.classList.contains('light')) return 'light'
+  }
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  return 'light'
+}
 
 export const useTheme = () => {
   const context = useContext(ThemeContext)
@@ -11,44 +25,21 @@ export const useTheme = () => {
 }
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState('light')
-  const [isInitialized, setIsInitialized] = useState(false)
+  const [theme, setTheme] = useState(getInitialTheme)
 
   useEffect(() => {
-    // Initialize theme from localStorage or default to light
-    const saved = localStorage.getItem('job-portal-theme')
-    const initialTheme = saved === 'dark' ? 'dark' : 'light'
-    console.log('Initializing theme:', initialTheme)
-    setTheme(initialTheme)
-    setIsInitialized(true)
-  }, [])
-
-  useEffect(() => {
-    if (!isInitialized) return
-
     const root = document.documentElement
-    console.log('Applying theme:', theme)
-    
-    // Remove both classes first
     root.classList.remove('light', 'dark')
-    
-    // Add the current theme class
     root.classList.add(theme)
-    
-    // Save to localStorage
-    localStorage.setItem('job-portal-theme', theme)
-    
-    console.log('DOM classes after update:', root.className)
-  }, [theme, isInitialized])
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }, [theme])
 
   const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light'
-    console.log('Toggling theme from', theme, 'to', newTheme)
-    setTheme(newTheme)
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isInitialized }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isInitialized: true }}>
       {children}
     </ThemeContext.Provider>
   )

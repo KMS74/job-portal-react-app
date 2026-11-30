@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, BriefcaseBusiness, FileText, MapPin, ShieldAlert } from 'lucide-react';
 import { useJobs } from '../context/JobContext';
 import { useAuth } from '../context/AuthContext';
 import ConfirmationModal from '../components/ConfirmationModal';
+import CompanyLogo from '../components/CompanyLogo';
+import PageHeader from '../components/ui/PageHeader';
+import EmptyState from '../components/ui/EmptyState';
+import AlertBanner from '../components/ui/AlertBanner';
+import StatusBadge from '../components/ui/StatusBadge';
+import { ListRowSkeleton } from '../components/ui/Skeletons';
 
 const AppliedJobs = () => {
   const { appliedJobs, withdrawApplication } = useJobs();
@@ -42,7 +49,7 @@ const AppliedJobs = () => {
       const symbol = currency === 'USD' ? '$' : `${currency} `;
       const fmt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`);
       const suffix = period && period !== 'year' ? `/${period}` : '';
-      return `${symbol}${fmt(minNum)} - ${symbol}${fmt(maxNum)}${suffix}`;
+      return `${symbol}${fmt(minNum)} – ${symbol}${fmt(maxNum)}${suffix}`;
     }
 
     if (typeof fallbackSalary === 'string' && fallbackSalary.trim() && !fallbackSalary.includes('NaN')) {
@@ -56,47 +63,19 @@ const AppliedJobs = () => {
     const date = new Date(dateString);
     const now = new Date();
     const diffInHours = Math.floor((now - date) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 24) {
       return `${diffInHours}h ago`;
-    } else {
-      const diffInDays = Math.floor(diffInHours / 24);
-      return `${diffInDays}d ago`;
     }
+    const diffInDays = Math.floor(diffInHours / 24);
+    return `${diffInDays}d ago`;
   };
 
-  const getStatusColor = (status) => {
-    switch (status?.toUpperCase()) {
-      case 'PENDING':
-      case 'APPLIED':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
-      case 'REVIEWED':
-      case 'IN REVIEW':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300';
-      case 'SHORTLISTED':
-        return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300';
-      case 'INTERVIEWED':
-      case 'INTERVIEW':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300';
-      case 'OFFERED':
-      case 'HIRED':
-        return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300';
-      case 'REJECTED':
-        return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300';
-      case 'WITHDRAWN':
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300';
-    }
-  };
-
-  // Show loading state while auth is initializing
   if (authLoading) {
     return (
-      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+      <div className="page-shell">
+        <div className="container-page">
+          <ListRowSkeleton count={4} />
         </div>
       </div>
     );
@@ -104,88 +83,61 @@ const AppliedJobs = () => {
 
   if (!isAuthenticated || !isJobSeeker) {
     return (
-      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center px-4 py-12 relative">
-        <div className="text-center">
-          <div className="text-6xl mb-6">🚫</div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{!isAuthenticated ? 'Please Log In' : 'Access Denied'}</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">{!isAuthenticated ? 'You need to be logged in to view your applied jobs.' : 'This page is only available for job seekers.'}</p>
-          <Link
-            to="/"
-            className="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors"
-          >
-            Go Home
-          </Link>
+      <div className="page-shell flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <EmptyState
+            icon={ShieldAlert}
+            title={!isAuthenticated ? 'Please log in' : 'Access denied'}
+            description={
+              !isAuthenticated
+                ? 'You need to be logged in to view your applied jobs.'
+                : 'This page is only available for job seekers.'
+            }
+            actionLabel="Go home"
+            actionTo="/"
+          />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 relative">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-purple-200/30 dark:from-primary-900/20 dark:to-purple-900/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-tl from-blue-200/30 to-purple-200/30 dark:from-blue-900/20 dark:to-purple-900/20 rounded-full blur-3xl"></div>
-      </div>
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent mb-2">
-                My Applied Jobs
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                Track your job applications and their status
-              </p>
+    <div className="page-shell">
+      <div className="container-page">
+        <PageHeader
+          eyebrow="Applications"
+          title="My Applied Jobs"
+          description="Track your job applications and their current review status."
+          actions={
+            <div className="card flex items-center gap-3 px-4 py-2.5">
+              <BriefcaseBusiness className="h-4 w-4 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+              <div className="text-sm">
+                <span className="tabular font-bold text-slate-900 dark:text-white">{appliedJobs.length}</span>{' '}
+                <span className="text-slate-500 dark:text-slate-400">total applications</span>
+              </div>
             </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{appliedJobs.length}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Total Applications</div>
-            </div>
-          </div>
-        </div>
+          }
+        />
 
-        {/* Notification */}
         {notification && (
-          <div className={`mb-6 p-4 rounded-xl border ${
-            notification.type === 'success'
-              ? 'bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200'
-              : 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200'
-          }`}>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {notification.type === 'success' ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L12.732 4.5c-.77-.833-2.186-.833-2.954 0L2.857 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                )}
-              </svg>
-              {notification.message}
-            </div>
-          </div>
+          <AlertBanner
+            variant={notification.type === 'success' ? 'success' : 'error'}
+            message={notification.message}
+            onDismiss={() => setNotification(null)}
+            className="mb-6"
+          />
         )}
 
         {appliedJobs.length === 0 ? (
-          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-lg border border-white/20 dark:border-gray-700/20 p-12 text-center">
-            <div className="text-6xl mb-6">📄</div>
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">No Applications Yet</h3>
-            <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto">
-              You haven't applied for any jobs yet. Start browsing and find your dream job!
-            </p>
-            <Link
-              to="/jobs"
-              className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-purple-700 transition-all duration-300 transform hover:scale-105"
-            >
-              Browse Jobs
-              <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </Link>
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="No applications yet"
+            description="You haven't applied for any jobs yet. Start browsing and find your next opportunity."
+            actionLabel="Browse jobs"
+            actionTo="/jobs"
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-4">
             {[...appliedJobs]
               .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt))
               .map((job) => {
@@ -200,139 +152,85 @@ const AppliedJobs = () => {
                 const isWithdrawn = job.status?.toUpperCase() === 'WITHDRAWN';
 
                 return (
-              <div
-                key={job.applicationId || job.id}
-                className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-lg border border-white/20 dark:border-gray-700/20 p-6 sm:p-8 hover:shadow-xl transition-all duration-300"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start space-x-4 sm:space-x-6">
-                      <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-2xl w-16 h-16 flex items-center justify-center shrink-0">
-                        {job.companyLogo ? (
-                          <img
-                            src={job.companyLogo}
-                            alt={`${companyLabel} logo`}
-                            className="w-12 h-12 object-contain"
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                              if (e.target.nextSibling) {
-                                e.target.nextSibling.style.display = 'flex';
-                              }
-                            }}
-                          />
-                        ) : null}
-                        <div
-                          className={`text-2xl font-bold text-primary-600 dark:text-primary-400 w-12 h-12 items-center justify-center ${
-                            job.companyLogo ? 'hidden' : 'flex'
-                          }`}
-                        >
-                          {companyLabel.charAt(0)}
-                        </div>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-                          <Link
-                            to={`/jobs/${job.id}`}
-                            className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                          >
-                            {job.title}
-                          </Link>
-                          <span className={`px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${getStatusColor(job.status)}`}>
-                            {job.status}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center text-gray-600 dark:text-gray-400 gap-x-3 gap-y-1 mb-4">
-                          <span className="text-base sm:text-lg font-semibold text-primary-600 dark:text-primary-400">
-                            {companyLabel}
-                          </span>
-                          {job.location && (
-                            <>
-                              <span>•</span>
-                              <span className="flex items-center">
-                                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
+                  <article key={job.applicationId || job.id} className="card-interactive p-6">
+                    <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="flex min-w-0 flex-1 items-start gap-4">
+                        <CompanyLogo src={job.companyLogo} name={companyLabel} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Link
+                              to={`/jobs/${job.id}`}
+                              className="text-lg font-bold text-slate-900 transition-colors hover:text-primary-600 sm:text-xl dark:text-white dark:hover:text-primary-400"
+                            >
+                              {job.title}
+                            </Link>
+                            <StatusBadge status={job.status} />
+                          </div>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                            <span className="font-semibold text-primary-600 dark:text-primary-400">
+                              {companyLabel}
+                            </span>
+                            {job.location && (
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                                 {job.location}
                               </span>
-                            </>
+                            )}
+                            {job.jobType && <span>{job.jobType}</span>}
+                          </div>
+
+                          {(job.workType || job.category || job.experienceLevel) && (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {job.workType && <StatusBadge status={job.workType} label={job.workType} />}
+                              {job.category && <span className="chip-primary">{job.category}</span>}
+                              {job.experienceLevel && <span className="chip-neutral">{job.experienceLevel}</span>}
+                            </div>
                           )}
-                          {job.jobType && (
-                            <>
-                              <span>•</span>
-                              <span>{job.jobType}</span>
-                            </>
+
+                          {job.coverLetter && (
+                            <p className="mt-3 line-clamp-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+                              <span className="font-semibold text-slate-800 dark:text-slate-200">Cover letter: </span>
+                              {job.coverLetter}
+                            </p>
                           )}
+
+                          <p className="tabular mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">
+                            Applied {getTimeAgo(job.appliedAt)} · Application #{job.applicationId}
+                          </p>
                         </div>
-                        {(job.workType || job.category || job.experienceLevel) && (
-                          <div className="flex flex-wrap gap-2 mb-4">
-                            {job.workType && (
-                              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                                job.workType === 'Remote'
-                                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                                  : job.workType === 'Hybrid'
-                                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                              }`}>
-                                {job.workType}
-                              </span>
-                            )}
-                            {job.category && (
-                              <span className="bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300 px-3 py-1 rounded-full text-sm font-medium">
-                                {job.category}
-                              </span>
-                            )}
-                            {job.experienceLevel && (
-                              <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 px-3 py-1 rounded-full text-sm font-medium">
-                                {job.experienceLevel}
-                              </span>
-                            )}
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
+                        {salaryDisplay && (
+                          <div className="tabular text-lg font-extrabold text-slate-900 dark:text-white">
+                            {salaryDisplay}
                           </div>
                         )}
-                        {job.coverLetter && (
-                          <p className="text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 rounded-xl px-3.5 py-2.5 mb-3 line-clamp-2">
-                            <span className="font-semibold text-gray-700 dark:text-gray-200">Cover letter: </span>
-                            {job.coverLetter}
-                          </p>
-                        )}
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          Applied {getTimeAgo(job.appliedAt)} • Application ID: {job.applicationId}
+                        <div className="flex flex-wrap gap-2.5">
+                          <Link to={`/jobs/${job.id}`} className="btn-primary">
+                            View job
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                          {!isWithdrawn && (
+                            <button
+                              type="button"
+                              onClick={() => handleWithdraw(job.id)}
+                              className="btn-danger-outline"
+                            >
+                              Withdraw
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="lg:ml-8 text-center lg:text-right shrink-0">
-                    {salaryDisplay && (
-                      <div className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent mb-4">
-                        {salaryDisplay}
-                      </div>
-                    )}
-                    <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
-                      <Link
-                        to={`/jobs/${job.id}`}
-                        className="px-6 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-semibold text-center"
-                      >
-                        View Job
-                      </Link>
-                      {!isWithdrawn && (
-                        <button
-                          onClick={() => handleWithdraw(job.id)}
-                          className="px-6 py-2 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-semibold"
-                        >
-                          Withdraw
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+                  </article>
                 );
               })}
           </div>
         )}
       </div>
 
-      {/* Withdraw Confirmation Modal */}
       <ConfirmationModal
         isOpen={showWithdrawModal}
         onClose={() => setShowWithdrawModal(false)}

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { BriefcaseBusiness } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGithub, faInstagram, faLinkedinIn, faXTwitter } from "@fortawesome/free-brands-svg-icons";
+import { useAuth } from "../context/AuthContext";
 
 const socialLinks = [
   { href: "https://twitter.com/jobportal", label: "X (Twitter)", icon: faXTwitter },
@@ -10,33 +11,65 @@ const socialLinks = [
   { href: "https://instagram.com/jobportal", label: "Instagram", icon: faInstagram },
 ];
 
-const columns = [
-  {
-    title: "For job seekers",
-    links: [
-      { to: "/jobs", label: "Browse jobs" },
-      { to: "/companies", label: "Explore companies" },
-      { to: "/register", label: "Create an account" },
-    ],
-  },
-  {
-    title: "For employers",
-    links: [
-      { to: "/post-job", label: "Post a job" },
-      { to: "/employer/jobs", label: "Manage postings" },
-      { to: "/register", label: "Employer sign up" },
-    ],
-  },
-  {
-    title: "Support",
-    links: [
-      { to: "/contact", label: "Contact us" },
-      { to: "/login", label: "Log in" },
-    ],
-  },
-];
-
 const Footer = () => {
+  const { isAuthenticated, isJobSeeker, isEmployer, isAdmin } = useAuth();
+
+  const columns = [
+    {
+      title: "Explore",
+      links: [
+        { to: "/jobs", label: "Browse jobs" },
+        { to: "/companies", label: "Explore companies" },
+        ...(isJobSeeker
+          ? [
+              { to: "/applied-jobs", label: "Applied jobs" },
+              { to: "/saved-jobs", label: "Saved jobs" },
+            ]
+          : []),
+        ...(!isAuthenticated ? [{ to: "/register", label: "Create an account" }] : []),
+      ],
+    },
+    ...(isAdmin
+      ? [
+          {
+            title: "Administration",
+            links: [
+              { to: "/admin", label: "Admin dashboard" },
+              { to: "/admin/users", label: "User management" },
+              { to: "/admin/companies", label: "Company management" },
+            ],
+          },
+        ]
+      : !isAuthenticated || isEmployer
+        ? [
+            {
+              title: "For employers",
+              links: [
+                { to: "/post-job", label: "Post a job" },
+                { to: "/employer/jobs", label: "Manage postings" },
+                ...(!isAuthenticated ? [{ to: "/register", label: "Employer sign up" }] : []),
+              ],
+            },
+          ]
+        : [
+            {
+              title: "Account",
+              links: [
+                { to: "/profile", label: "My profile" },
+                { to: "/applied-jobs", label: "My applications" },
+                { to: "/saved-jobs", label: "Bookmarks" },
+              ],
+            },
+          ]),
+    {
+      title: "Support",
+      links: [
+        { to: "/contact", label: "Contact us" },
+        ...(!isAuthenticated ? [{ to: "/login", label: "Log in" }] : []),
+      ],
+    },
+  ];
+
   return (
     <footer className="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
       <div className="container-page py-14">

@@ -11,7 +11,7 @@ const ContactStatusChip = ({ status, onClose }) => {
       <button
         type="button"
         onClick={onClose}
-        className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 dark:focus:ring-offset-gray-800"
+        className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 dark:focus:ring-offset-slate-800"
         title="Mark message as closed"
         aria-label="Mark new message as closed"
       >
@@ -22,8 +22,8 @@ const ContactStatusChip = ({ status, onClose }) => {
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-300">
-      <span className="h-1.5 w-1.5 rounded-full bg-gray-500 dark:bg-gray-400" />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+      <span className="h-1.5 w-1.5 rounded-full bg-slate-500 dark:bg-slate-400" />
       {status === "CLOSED" ? "CLOSED" : status || "UNKNOWN"}
     </span>
   );
@@ -203,14 +203,14 @@ const ContactMessages = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             Contact Messages
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-slate-600 dark:text-slate-400 mt-2">
             View all contact form submissions
           </p>
         </div>
@@ -260,16 +260,16 @@ const ContactMessages = () => {
         )}
 
         {/* Sorting and Pagination Controls */}
-        <div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+        <div className="mb-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg p-6">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Sort By:
               </label>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               >
                 <option value="createdAt">Date Created</option>
                 <option value="name">Name</option>
@@ -280,13 +280,13 @@ const ContactMessages = () => {
             </div>
 
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Direction:
               </label>
               <select
                 value={sortDir}
                 onChange={(e) => setSortDir(e.target.value)}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               >
                 <option value="asc">Ascending</option>
                 <option value="desc">Descending</option>
@@ -294,7 +294,7 @@ const ContactMessages = () => {
             </div>
 
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Per Page:
               </label>
               <select
@@ -303,7 +303,7 @@ const ContactMessages = () => {
                   setPageSize(Number(e.target.value));
                   setPageNumber(0); // Reset to first page when changing page size
                 }}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               >
                 <option value="5">5</option>
                 <option value="10">10</option>
@@ -313,7 +313,7 @@ const ContactMessages = () => {
               </select>
             </div>
 
-            <div className="ml-auto text-sm text-gray-600 dark:text-gray-400">
+            <div className="ml-auto text-sm text-slate-600 dark:text-slate-400">
               Showing <span className="font-semibold">{messages.length}</span>{" "}
               of <span className="font-semibold">{totalElements}</span> messages
             </div>
@@ -326,40 +326,40 @@ const ContactMessages = () => {
             <div className="w-16 h-16 border-4 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700">
+                <thead className="bg-slate-50 dark:bg-slate-700">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Name
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Email
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       User Type
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Subject
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Message Preview
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
                       Date
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
                   {messages.length === 0 ? (
                     <tr>
                       <td
                         colSpan="7"
-                        className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                        className="px-6 py-8 text-center text-slate-500 dark:text-slate-400"
                       >
                         No contact messages found
                       </td>
@@ -370,23 +370,23 @@ const ContactMessages = () => {
                         <tr
                           key={message.id}
                           onClick={() => handleRowClick(message.id)}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                          className="hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors"
                         >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900 dark:text-white">
                             {message.name}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                             {message.email}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                             <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
                               {message.userType || "N/A"}
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                          <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">
                             {message.subject}
                           </td>
-                          <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs">
+                          <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 max-w-xs">
                             <div className="line-clamp-2">
                               {message.message}
                             </div>
@@ -399,31 +399,31 @@ const ContactMessages = () => {
                               }
                             />
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                             {formatDate(message.createdAt)}
                           </td>
                         </tr>
                         {expandedMessageId === message.id && (
                           <tr
                             key={`${message.id}-details`}
-                            className="bg-gray-50 dark:bg-gray-700/50"
+                            className="bg-slate-50 dark:bg-slate-700/50"
                           >
                             <td colSpan="7" className="px-6 py-4">
                               <div className="space-y-4">
                                 <div className="grid grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                       Name
                                     </label>
-                                    <p className="text-gray-900 dark:text-white">
+                                    <p className="text-slate-900 dark:text-white">
                                       {message.name}
                                     </p>
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                       Email
                                     </label>
-                                    <p className="text-gray-900 dark:text-white">
+                                    <p className="text-slate-900 dark:text-white">
                                       {message.email}
                                     </p>
                                   </div>
@@ -431,49 +431,49 @@ const ContactMessages = () => {
 
                                 <div className="grid grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                       User Type
                                     </label>
-                                    <p className="text-gray-900 dark:text-white">
+                                    <p className="text-slate-900 dark:text-white">
                                       <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
                                         {message.userType || "N/A"}
                                       </span>
                                     </p>
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                       Status
                                     </label>
-                                    <p className="text-gray-900 dark:text-white">
+                                    <p className="text-slate-900 dark:text-white">
                                       <ContactStatusChip status={message.status} />
                                     </p>
                                   </div>
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                     Date Submitted
                                   </label>
-                                  <p className="text-gray-900 dark:text-white">
+                                  <p className="text-slate-900 dark:text-white">
                                     {formatDate(message.createdAt)}
                                   </p>
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                     Subject
                                   </label>
-                                  <p className="text-gray-900 dark:text-white">
+                                  <p className="text-slate-900 dark:text-white">
                                     {message.subject}
                                   </p>
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                     Message
                                   </label>
-                                  <div className="bg-white dark:bg-gray-600 rounded-lg p-4 border border-gray-200 dark:border-gray-500">
-                                    <p className="text-gray-900 dark:text-white whitespace-pre-wrap">
+                                  <div className="bg-white dark:bg-slate-600 rounded-lg p-4 border border-slate-200 dark:border-slate-500">
+                                    <p className="text-slate-900 dark:text-white whitespace-pre-wrap">
                                       {message.message}
                                     </p>
                                   </div>
@@ -491,10 +491,10 @@ const ContactMessages = () => {
 
             {/* Pagination Controls */}
             {!isLoading && totalPages > 0 && (
-              <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600">
+              <div className="px-6 py-4 bg-slate-50 dark:bg-slate-700 border-t border-slate-200 dark:border-slate-600">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   {/* Page Info */}
-                  <div className="text-sm text-gray-700 dark:text-gray-300">
+                  <div className="text-sm text-slate-700 dark:text-slate-300">
                     Page <span className="font-semibold">{pageNumber + 1}</span>{" "}
                     of <span className="font-semibold">{totalPages}</span>
                   </div>
@@ -507,8 +507,8 @@ const ContactMessages = () => {
                       disabled={pageNumber === 0}
                       className={`px-3 py-2 rounded-lg font-medium transition-all ${
                         pageNumber === 0
-                          ? "bg-gray-200 dark:bg-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                          : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
+                          ? "bg-slate-200 dark:bg-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                          : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       <svg
@@ -532,8 +532,8 @@ const ContactMessages = () => {
                       disabled={pageNumber === 0}
                       className={`px-3 py-2 rounded-lg font-medium transition-all ${
                         pageNumber === 0
-                          ? "bg-gray-200 dark:bg-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                          : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
+                          ? "bg-slate-200 dark:bg-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                          : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       <svg
@@ -576,7 +576,7 @@ const ContactMessages = () => {
                             className={`px-4 py-2 rounded-lg font-medium transition-all ${
                               pageNumber === i
                                 ? "bg-primary-600 text-white shadow-md"
-                                : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
+                                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600"
                             }`}
                           >
                             {i + 1}
@@ -592,8 +592,8 @@ const ContactMessages = () => {
                       disabled={pageNumber >= totalPages - 1}
                       className={`px-3 py-2 rounded-lg font-medium transition-all ${
                         pageNumber >= totalPages - 1
-                          ? "bg-gray-200 dark:bg-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                          : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
+                          ? "bg-slate-200 dark:bg-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                          : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       <svg
@@ -617,8 +617,8 @@ const ContactMessages = () => {
                       disabled={pageNumber >= totalPages - 1}
                       className={`px-3 py-2 rounded-lg font-medium transition-all ${
                         pageNumber >= totalPages - 1
-                          ? "bg-gray-200 dark:bg-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                          : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600"
+                          ? "bg-slate-200 dark:bg-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                          : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       <svg
@@ -645,7 +645,7 @@ const ContactMessages = () => {
         {/* Confirmation Modal */}
         {showConfirmModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-md w-full p-6 border border-gray-200 dark:border-gray-700">
+            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700">
               <div className="mb-4">
                 <div className="flex items-center justify-center w-12 h-12 mx-auto bg-yellow-100 dark:bg-yellow-900/30 rounded-full mb-4">
                   <svg
@@ -662,14 +662,14 @@ const ContactMessages = () => {
                     />
                   </svg>
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white text-center mb-2">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white text-center mb-2">
                   Confirm Close Message
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
                   Please confirm that this message has been handled by the
                   operations team.
                 </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400 text-center mt-2">
+                <p className="text-sm text-slate-600 dark:text-slate-400 text-center mt-2">
                   Are you sure you want to close this message?
                 </p>
               </div>
@@ -677,7 +677,7 @@ const ContactMessages = () => {
               <div className="flex gap-3 mt-6">
                 <button
                   onClick={cancelCloseMessage}
-                  className="flex-1 px-4 py-2.5 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-300"
+                  className="flex-1 px-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all duration-300"
                 >
                   Cancel
                 </button>

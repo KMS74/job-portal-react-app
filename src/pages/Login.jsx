@@ -1,7 +1,17 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  BriefcaseBusiness,
+  ChevronDown,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
+import AlertBanner from "../components/ui/AlertBanner";
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -14,17 +24,14 @@ const Login = () => {
   const [showDemoCredentials, setShowDemoCredentials] = useState(false);
 
   const { login, isLoading } = useAuth();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from = location.state?.from?.pathname || "/";
 
-  // Check if there's a success message from registration
   useEffect(() => {
     if (location.state?.message) {
       setSuccessMessage(location.state.message);
-      // Clear the message from location state after showing it
       setTimeout(() => {
         window.history.replaceState({}, document.title);
       }, 100);
@@ -78,287 +85,146 @@ const Login = () => {
   };
 
   return (
-    <div
-      className={`min-h-[calc(100vh-5rem)] ${
-        theme === "dark"
-          ? "bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900"
-          : "bg-gradient-to-br from-gray-50 via-white to-primary-50"
-      } flex items-center justify-center px-4 py-12 relative`}
-    >
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-purple-200/30 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-tl from-blue-200/30 to-purple-200/30 rounded-full blur-3xl"></div>
-      </div>
+    <div className="page-shell relative isolate flex items-center justify-center overflow-hidden px-4 py-12">
+      <div className="hero-grid absolute inset-0 -z-10" aria-hidden="true" />
+      <div className="absolute -left-24 top-16 -z-10 h-72 w-72 rounded-full bg-primary-300/20 blur-3xl dark:bg-primary-500/10" aria-hidden="true" />
+      <div className="absolute -right-24 bottom-16 -z-10 h-80 w-80 rounded-full bg-indigo-300/20 blur-3xl dark:bg-indigo-500/10" aria-hidden="true" />
 
-      <div className="relative z-10 w-full max-w-md">
-        <div
-          className={`${
-            theme === "dark"
-              ? "bg-gray-800/80 border-gray-700/30"
-              : "bg-white/80 border-white/20"
-          } backdrop-blur-lg shadow-2xl rounded-3xl p-8 border`}
-        >
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="relative mb-4">
-              <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent">
-                Welcome Back
-              </h1>
+      <div className="w-full max-w-md animate-fade-in-up">
+        <div className="card p-7 shadow-xl shadow-slate-900/5 sm:p-9 dark:shadow-black/30">
+          <div className="mb-7 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-600 text-white shadow-lg shadow-primary-600/25">
+              <BriefcaseBusiness className="h-6 w-6" aria-hidden="true" />
             </div>
-            <p
-              className={`${
-                theme === "dark" ? "text-gray-300" : "text-gray-600"
-              } text-lg`}
-            >
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+              Welcome back
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
               Sign in to your JobPortal account
             </p>
           </div>
 
-          {/* Demo Credentials Toggle */}
           <div className="mb-6">
             <button
               type="button"
               onClick={() => setShowDemoCredentials(!showDemoCredentials)}
-              className={`w-full p-3 ${
-                theme === "dark"
-                  ? "bg-gradient-to-r from-blue-900/30 to-purple-900/30 border border-blue-700 text-blue-300 hover:from-blue-800/30 hover:to-purple-800/30"
-                  : "bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 text-blue-700 hover:from-blue-100 hover:to-purple-100"
-              } rounded-xl transition-all duration-300 text-sm font-medium`}
+              className="flex w-full items-center justify-between rounded-xl border border-primary-200 bg-primary-50/70 px-3.5 py-2.5 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-100/70 dark:border-primary-900/60 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-950/70"
             >
-              {showDemoCredentials ? "Hide" : "Show"} Demo Credentials
+              <span className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                {showDemoCredentials ? "Hide demo accounts" : "Try a demo account"}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${showDemoCredentials ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
             </button>
 
             {showDemoCredentials && (
-              <div
-                className={`mt-4 p-4 ${
-                  theme === "dark"
-                    ? "bg-gradient-to-r from-gray-800 to-blue-900/30 border border-gray-700"
-                    : "bg-gradient-to-r from-gray-50 to-blue-50 border border-gray-200"
-                } rounded-xl`}
-              >
-                <p
-                  className={`text-sm ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-600"
-                  } mb-3 font-medium`}
+              <div className="animate-fade-in mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials("jobSeeker")}
+                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition-colors hover:border-primary-300 hover:bg-primary-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-700"
                 >
-                  Try these demo accounts:
-                </p>
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => fillDemoCredentials("employer")}
-                    className={`w-full p-2 text-left ${
-                      theme === "dark"
-                        ? "bg-gray-700 border border-gray-600 hover:bg-gray-600"
-                        : "bg-white border border-gray-200 hover:bg-gray-50"
-                    } rounded-lg transition-colors text-sm`}
-                  >
-                    <div className="font-medium text-purple-700">Employer</div>
-                    <div className="text-gray-500">
-                      sanjana@gmail.com / EazyBytes@1803
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fillDemoCredentials("jobSeeker")}
-                    className={`w-full p-2 text-left ${
-                      theme === "dark"
-                        ? "bg-gray-700 border border-gray-600 hover:bg-gray-600"
-                        : "bg-white border border-gray-200 hover:bg-gray-50"
-                    } rounded-lg transition-colors text-sm`}
-                  >
-                    <div className="font-medium text-blue-700">Job Seeker</div>
-                    <div className="text-gray-500">
-                      john@gmail.com / EazyBytes@1803
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fillDemoCredentials("admin")}
-                    className={`w-full p-2 text-left ${
-                      theme === "dark"
-                        ? "bg-gray-700 border border-gray-600 hover:bg-gray-600"
-                        : "bg-white border border-gray-200 hover:bg-gray-50"
-                    } rounded-lg transition-colors text-sm`}
-                  >
-                    <div className="font-medium text-blue-700">Admin</div>
-                    <div className="text-gray-500">
-                      admin@gmail.com / EazyBytes@1803
-                    </div>
-                  </button>
-                </div>
+                  <User className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white">Job Seeker</div>
+                    <div className="truncate text-slate-500 dark:text-slate-400">john@gmail.com / EazyBytes@1803</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials("employer")}
+                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition-colors hover:border-amber-300 hover:bg-amber-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-700"
+                >
+                  <BriefcaseBusiness className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white">Employer</div>
+                    <div className="truncate text-slate-500 dark:text-slate-400">sanjana@gmail.com / EazyBytes@1803</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials("admin")}
+                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white">Admin</div>
+                    <div className="truncate text-slate-500 dark:text-slate-400">admin@gmail.com / EazyBytes@1803</div>
+                  </div>
+                </button>
               </div>
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email Field */}
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label
-                className={`block text-sm font-semibold ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                } mb-2`}
-              >
+              <label htmlFor="login-email" className="field-label">
                 Email Address
               </label>
               <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                 <input
+                  id="login-email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    theme === "dark"
-                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                      : "bg-white border-gray-300 text-gray-900"
-                  }`}
-                  placeholder="Enter your email"
+                  className="field pl-10"
+                  placeholder="you@example.com"
                 />
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                  <svg
-                    className="w-5 h-5 text-gray-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"
-                    />
-                  </svg>
-                </div>
               </div>
             </div>
 
-            {/* Password Field */}
             <div>
-              <label
-                className={`block text-sm font-semibold ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                } mb-2`}
-              >
+              <label htmlFor="login-password" className="field-label">
                 Password
               </label>
               <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                 <input
+                  id="login-password"
                   type="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
                   required
-                  className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    theme === "dark"
-                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                      : "bg-white border-gray-300 text-gray-900"
-                  }`}
+                  className="field pl-10"
                   placeholder="Enter your password"
                 />
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                  <svg
-                    className="w-5 h-5 text-gray-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                    />
-                  </svg>
-                </div>
               </div>
             </div>
 
-            {/* Success Message */}
-            {successMessage && (
-              <div
-                className={`p-4 rounded-xl text-sm font-medium ${
-                  theme === "dark"
-                    ? "bg-green-900/30 border border-green-700 text-green-300"
-                    : "bg-green-50 border border-green-200 text-green-700"
-                }`}
-              >
-                <div className="flex items-center space-x-2">
-                  <svg
-                    className="w-5 h-5 flex-shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <span>{successMessage}</span>
-                </div>
-              </div>
-            )}
+            <AlertBanner variant="success" message={successMessage} onDismiss={() => setSuccessMessage("")} />
+            <AlertBanner variant="error" message={error} onDismiss={() => setError("")} />
 
-            {/* Error Message */}
-            {error && (
-              <div
-                className={`p-4 rounded-xl text-sm font-medium ${
-                  theme === "dark"
-                    ? "bg-red-900/30 border border-red-700 text-red-300"
-                    : "bg-red-50 border border-red-200 text-red-700"
-                }`}
-              >
-                <div className="flex items-center space-x-2">
-                  <svg
-                    className="w-5 h-5 flex-shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <span>{error}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Login Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-primary-600 to-purple-600 text-white font-semibold py-3 px-4 rounded-xl hover:from-primary-700 hover:to-purple-700 focus:ring-4 focus:ring-primary-300 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              className="btn-primary w-full py-3"
             >
               {isLoading ? (
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  <span>Signing In...</span>
-                </div>
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Signing in...
+                </>
               ) : (
-                "Sign In"
+                "Sign in"
               )}
             </button>
 
-            {/* Register Link */}
-            <div className="text-center">
-              <p
-                className={`${
-                  theme === "dark" ? "text-gray-300" : "text-gray-600"
-                }`}
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+              Don&apos;t have an account?{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
               >
-                Don't have an account?{" "}
-                <Link
-                  to="/register"
-                  className="font-semibold text-primary-600 hover:text-primary-700 transition-colors duration-300"
-                >
-                  Create Account
-                </Link>
-              </p>
-            </div>
+                Create account
+              </Link>
+            </p>
           </form>
         </div>
       </div>

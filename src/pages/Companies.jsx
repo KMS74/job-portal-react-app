@@ -1,7 +1,23 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Loader2,
+  MapPin,
+  Search,
+  SearchX,
+  Star,
+} from 'lucide-react'
 import { useCompanies } from '../contexts/CompaniesContext'
 import { useJobsData } from '../contexts/JobsDataContext'
+import CompanyLogo from '../components/CompanyLogo'
+import PageHeader from '../components/ui/PageHeader'
+import EmptyState from '../components/ui/EmptyState'
+import { CardSkeleton } from '../components/ui/Skeletons'
 
 const Companies = () => {
   const { companies, loading, error, refetch } = useCompanies()
@@ -16,12 +32,9 @@ const Companies = () => {
   const [visibleCount, setVisibleCount] = useState(COMPANIES_PER_PAGE)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
 
-  // Get unique industries, sizes, and locations for filters
   const industries = [...new Set(companies.map(company => company.industry))].sort()
   const sizes = [...new Set(companies.map(company => company.size))].sort()
-  const locations = [...new Set(companies.flatMap(company => company.locations))].sort()
 
-  // Enhanced companies with job counts
   const enhancedCompanies = useMemo(() => {
     return companies.map(company => {
       const jobCount = jobs.filter(job => job.company === company.name).length
@@ -35,7 +48,7 @@ const Companies = () => {
                            company.industry.toLowerCase().includes(searchTerm.toLowerCase())
       const matchesIndustry = !industryFilter || company.industry === industryFilter
       const matchesSize = !sizeFilter || company.size === sizeFilter
-      const matchesLocation = !locationFilter || company.locations.some(loc => 
+      const matchesLocation = !locationFilter || company.locations.some(loc =>
         loc.toLowerCase().includes(locationFilter.toLowerCase())
       )
       const matchesRating = !ratingFilter || company.rating >= parseFloat(ratingFilter)
@@ -43,7 +56,6 @@ const Companies = () => {
       return matchesSearch && matchesIndustry && matchesSize && matchesLocation && matchesRating
     })
 
-    // Sort filtered companies
     switch (sortBy) {
       case 'name':
         filtered.sort((a, b) => a.name.localeCompare(b.name))
@@ -69,7 +81,6 @@ const Companies = () => {
   const remainingCount = Math.max(0, filteredCompanies.length - visibleCount)
   const nextBatchCount = Math.min(COMPANIES_PER_PAGE, remainingCount)
 
-  // Reset to first page of results whenever filters or search criteria change
   useEffect(() => {
     setVisibleCount(COMPANIES_PER_PAGE)
   }, [searchTerm, industryFilter, sizeFilter, locationFilter, ratingFilter, sortBy])
@@ -95,338 +106,236 @@ const Companies = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const renderStars = (rating) => {
-    const fullStars = Math.floor(rating)
-    const hasHalfStar = rating % 1 >= 0.5
-    const stars = []
-
-    for (let i = 0; i < fullStars; i++) {
-      stars.push(<span key={i} className="text-yellow-400">★</span>)
-    }
-
-    if (hasHalfStar) {
-      stars.push(<span key="half" className="text-yellow-400">☆</span>)
-    }
-
-    const emptyStars = 5 - Math.ceil(rating)
-    for (let i = 0; i < emptyStars; i++) {
-      stars.push(<span key={`empty-${i}`} className="text-gray-300">☆</span>)
-    }
-
-    return stars
-  }
-
-  // Show loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800 pt-20 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-xl text-gray-600 dark:text-gray-300">Loading companies...</p>
+      <div className="page-shell">
+        <div className="container-page">
+          <div className="mb-8 space-y-3">
+            <div className="skeleton h-4 w-28" />
+            <div className="skeleton h-9 w-64" />
+            <div className="skeleton h-4 w-96" />
+          </div>
+          <CardSkeleton count={6} />
         </div>
       </div>
     )
   }
 
-  // Show error state
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800 pt-20 flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto px-4">
-          <div className="text-6xl mb-4">⚠️</div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Error Loading Companies</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
-          <button
-            onClick={refetch}
-            className="px-6 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors"
-          >
-            Try Again
-          </button>
+      <div className="page-shell flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Error loading companies"
+            description={error}
+            actionLabel="Try again"
+            onAction={refetch}
+          />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800 pt-20">
-      {/* Header */}
-      <div className="relative bg-gradient-to-br from-primary-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-950/20 dark:to-blue-950/20 py-16">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-primary-400 to-purple-600 rounded-full opacity-10 blur-3xl"></div>
-          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-tr from-blue-400 to-purple-600 rounded-full opacity-10 blur-3xl"></div>
-        </div>
-        
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-6xl font-black text-gray-900 dark:text-white mb-6">
-              <span className="bg-gradient-to-r from-gray-900 via-primary-600 to-purple-600 dark:from-white dark:via-primary-400 dark:to-purple-400 bg-clip-text text-transparent">
-                Top Companies
-              </span>
-            </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-              Discover {companies.length} amazing companies actively hiring top talent
-            </p>
-          </div>
+    <div className="page-shell">
+      <div className="container-page">
+        <PageHeader
+          eyebrow="Directory"
+          title="Top Companies"
+          description={`Discover ${companies.length} companies actively hiring talent across industries.`}
+        />
 
-          {/* Search and Filters */}
-          <div className="max-w-6xl mx-auto">
-            <div className="bg-white dark:bg-gray-800 backdrop-blur-xl rounded-3xl shadow-2xl border-2 border-gray-200 dark:border-gray-700 p-8 mb-8">
-              {/* Main Search */}
-              <div className="flex flex-col lg:flex-row gap-4 mb-6">
-                <div className="flex-1">
-                  <div className="relative">
-                    <svg className="absolute left-4 top-4 h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input
-                      type="text"
-                      placeholder="Company name or industry..."
-                      className="w-full pl-12 pr-4 py-4 border border-gray-200 dark:border-gray-600 rounded-2xl focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-lg"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <div className="relative">
-                    <svg className="absolute left-4 top-4 h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <input
-                      type="text"
-                      placeholder="Location..."
-                      className="w-full pl-12 pr-4 py-4 border border-gray-200 dark:border-gray-600 rounded-2xl focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-lg"
-                      value={locationFilter}
-                      onChange={(e) => setLocationFilter(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Advanced Filters */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <select
-                  className="px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500"
-                  value={industryFilter}
-                  onChange={(e) => setIndustryFilter(e.target.value)}
-                >
-                  <option value="">All Industries</option>
-                  {industries.map(industry => (
-                    <option key={industry} value={industry}>{industry}</option>
-                  ))}
-                </select>
-
-                <select
-                  className="px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500"
-                  value={sizeFilter}
-                  onChange={(e) => setSizeFilter(e.target.value)}
-                >
-                  <option value="">All Sizes</option>
-                  {sizes.map(size => (
-                    <option key={size} value={size}>{size}</option>
-                  ))}
-                </select>
-
-                <select
-                  className="px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500"
-                  value={ratingFilter}
-                  onChange={(e) => setRatingFilter(e.target.value)}
-                >
-                  <option value="">All Ratings</option>
-                  <option value="4.5">4.5+ Stars</option>
-                  <option value="4.0">4.0+ Stars</option>
-                  <option value="3.5">3.5+ Stars</option>
-                  <option value="3.0">3.0+ Stars</option>
-                </select>
-
-                <select
-                  className="px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                >
-                  <option value="name">Sort by Name</option>
-                  <option value="rating">Sort by Rating</option>
-                  <option value="jobs">Sort by Jobs</option>
-                  <option value="founded">Sort by Founded</option>
-                </select>
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-between items-center">
-                <button
-                  onClick={resetFilters}
-                  className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium"
-                >
-                  Clear All Filters
-                </button>
-                
-                <div className="text-gray-600 dark:text-gray-400">
-                  {filteredCompanies.length} companies found
-                </div>
-              </div>
+        {/* Search and Filters */}
+        <div className="card mb-8 p-5 sm:p-6">
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Company name or industry..."
+                className="field pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="relative">
+              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Location..."
+                className="field pl-10"
+                value={locationFilter}
+                onChange={(e) => setLocationFilter(e.target.value)}
+              />
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Results */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            {filteredCompanies.length} {filteredCompanies.length === 1 ? 'Company' : 'Companies'} Found
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            {filteredCompanies.length === 0
-              ? 'No companies matching your criteria'
-              : `Showing ${Math.min(visibleCount, filteredCompanies.length)} of ${filteredCompanies.length} companies`}
-          </p>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select
+              className="field"
+              value={industryFilter}
+              onChange={(e) => setIndustryFilter(e.target.value)}
+            >
+              <option value="">All Industries</option>
+              {industries.map(industry => (
+                <option key={industry} value={industry}>{industry}</option>
+              ))}
+            </select>
+
+            <select
+              className="field"
+              value={sizeFilter}
+              onChange={(e) => setSizeFilter(e.target.value)}
+            >
+              <option value="">All Sizes</option>
+              {sizes.map(size => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+
+            <select
+              className="field"
+              value={ratingFilter}
+              onChange={(e) => setRatingFilter(e.target.value)}
+            >
+              <option value="">All Ratings</option>
+              <option value="4.5">4.5+ Stars</option>
+              <option value="4.0">4.0+ Stars</option>
+              <option value="3.5">3.5+ Stars</option>
+              <option value="3.0">3.0+ Stars</option>
+            </select>
+
+            <select
+              className="field"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="name">Sort by Name</option>
+              <option value="rating">Sort by Rating</option>
+              <option value="jobs">Sort by Jobs</option>
+              <option value="founded">Sort by Founded</option>
+            </select>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-sm dark:border-slate-800">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+            >
+              Clear all filters
+            </button>
+            <span className="tabular text-slate-500 dark:text-slate-400">
+              Showing {Math.min(visibleCount, filteredCompanies.length)} of {filteredCompanies.length}{' '}
+              {filteredCompanies.length === 1 ? 'company' : 'companies'}
+            </span>
+          </div>
         </div>
 
         {filteredCompanies.length === 0 ? (
-          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-3xl border-2 border-gray-200 dark:border-gray-700 p-8 shadow-sm">
-            <div className="text-5xl mb-4">🔍</div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">No companies found</h3>
-            <p className="text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
-              We couldn't find any companies matching your search criteria. Try adjusting your filters or search keywords.
-            </p>
-            <button
-              onClick={resetFilters}
-              className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-semibold transition-colors cursor-pointer"
-            >
-              Clear All Filters
-            </button>
-          </div>
+          <EmptyState
+            icon={SearchX}
+            title="No companies found"
+            description="We couldn't find any companies matching your search criteria. Try adjusting your filters or search keywords."
+            actionLabel="Clear all filters"
+            onAction={resetFilters}
+          />
         ) : (
           <>
-            {/* Company Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {displayedCompanies.map((company, index) => (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {displayedCompanies.map((company) => (
                 <Link
                   key={company.name}
                   to={`/companies/${company.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
-                  className="group block bg-white dark:bg-gray-800 backdrop-blur-xl rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 p-8 border-2 border-gray-200 dark:border-gray-700 hover:border-primary-400 dark:hover:border-primary-600 transform hover:scale-105 hover:-translate-y-2"
-                  style={{ animationDelay: `${index * 100}ms` }}
+                  className="card-interactive group flex flex-col justify-between p-6"
                 >
-                  <div className="text-center mb-6">
-                    <div className="mb-4 flex justify-center">
-                      <img
-                        src={company.logo}
-                        alt={`${company.name} logo`}
-                        className="w-16 h-16 object-contain group-hover:scale-110 transition-transform duration-300"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                      <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-purple-100 dark:from-primary-900/30 dark:to-purple-900/30 rounded-xl flex items-center justify-center text-2xl font-bold text-primary-600 dark:text-primary-400 hidden">
-                        {company.name.charAt(0)}
-                      </div>
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors mb-2">
-                      {company.name}
-                    </h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">{company.industry}</p>
-                    
-                    <div className="flex justify-center items-center mb-4">
-                      <div className="flex items-center mr-2">
-                        {renderStars(company.rating)}
-                      </div>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <CompanyLogo src={company.logo} name={company.name} size="lg" />
+                      <span className="chip-warning tabular">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
                         {company.rating.toFixed(1)}
                       </span>
                     </div>
-                  </div>
 
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 dark:text-gray-400">Company Size</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">{company.size}</span>
-                    </div>
+                    <h2 className="mt-4 text-lg font-bold text-slate-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
+                      {company.name}
+                    </h2>
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{company.industry}</p>
 
-                    {company.employees && (
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-gray-500 dark:text-gray-400">Employees</span>
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {company.employees.toLocaleString()}
+                    <dl className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-sm dark:border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Company size</dt>
+                        <dd className="font-semibold text-slate-900 dark:text-white">{company.size}</dd>
+                      </div>
+                      {company.employees && (
+                        <div className="flex items-center justify-between">
+                          <dt className="text-slate-500 dark:text-slate-400">Employees</dt>
+                          <dd className="tabular font-semibold text-slate-900 dark:text-white">
+                            {company.employees.toLocaleString()}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Open roles</dt>
+                        <dd className="tabular font-semibold text-primary-600 dark:text-primary-400">
+                          {company.jobCount} positions
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Founded</dt>
+                        <dd className="tabular font-semibold text-slate-900 dark:text-white">{company.founded}</dd>
+                      </div>
+                    </dl>
+
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {company.locations.slice(0, 3).map((location, idx) => (
+                        <span key={idx} className="chip-neutral">
+                          {location}
                         </span>
-                      </div>
-                    )}
-
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 dark:text-gray-400">Open Jobs</span>
-                      <span className="font-semibold text-primary-600 dark:text-primary-400">
-                        {company.jobCount} positions
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 dark:text-gray-400">Founded</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">{company.founded}</span>
-                    </div>
-
-                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                      <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">Locations</div>
-                      <div className="flex flex-wrap gap-1">
-                        {company.locations.slice(0, 3).map((location, idx) => (
-                          <span key={idx} className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-lg text-xs">
-                            {location}
-                          </span>
-                        ))}
-                        {company.locations.length > 3 && (
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
-                            +{company.locations.length - 3} more
-                          </span>
-                        )}
-                      </div>
+                      ))}
+                      {company.locations.length > 3 && (
+                        <span className="chip-neutral">+{company.locations.length - 3} more</span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">View Company</span>
-                      <svg className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-primary-600 dark:border-slate-800 dark:text-primary-400">
+                    <span>View company</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                   </div>
                 </Link>
               ))}
             </div>
 
-            {/* Load More Section */}
-            <div className="mt-14 flex flex-col items-center text-center">
+            <div className="mt-12 flex flex-col items-center text-center">
               {hasMore ? (
-                <div className="flex flex-col sm:flex-row items-center gap-3">
+                <div className="flex flex-col items-center gap-3 sm:flex-row">
                   <button
+                    type="button"
                     onClick={handleLoadMore}
                     disabled={isLoadingMore}
-                    className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white font-semibold rounded-2xl shadow-lg shadow-primary-500/20 hover:shadow-xl hover:shadow-primary-500/30 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                    className="btn-primary px-6 py-3"
                   >
                     {isLoadingMore ? (
                       <>
-                        <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                         Loading more...
                       </>
                     ) : (
                       <>
-                        <span>Load More Companies</span>
-                        <span className="px-2 py-0.5 text-xs font-semibold bg-primary-500/40 rounded-full">
-                          +{nextBatchCount}
-                        </span>
-                        <svg className="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
+                        <span>Load more companies</span>
+                        <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">+{nextBatchCount}</span>
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
                       </>
                     )}
                   </button>
                   {remainingCount > nextBatchCount && (
                     <button
+                      type="button"
                       onClick={() => setVisibleCount(filteredCompanies.length)}
-                      className="px-5 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-2xl transition-colors cursor-pointer"
+                      className="btn-ghost"
                     >
                       Show all ({remainingCount} remaining)
                     </button>
@@ -434,20 +343,17 @@ const Companies = () => {
                 </div>
               ) : (
                 filteredCompanies.length > COMPANIES_PER_PAGE && (
-                  <div className="flex flex-col items-center gap-3 py-2">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm font-medium">
-                      <svg className="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      <span>You've reached the end — all {filteredCompanies.length} companies loaded</span>
-                    </div>
+                  <div className="flex flex-col items-center gap-3">
+                    <span className="chip-neutral px-4 py-2 text-sm font-medium">
+                      <Check className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+                      All {filteredCompanies.length} companies loaded
+                    </span>
                     <button
+                      type="button"
                       onClick={scrollToTop}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
+                      className="btn-ghost text-primary-600 dark:text-primary-400"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                      </svg>
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
                       Back to top
                     </button>
                   </div>

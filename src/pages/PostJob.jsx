@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useJobsData } from '../contexts/JobsDataContext';
 import httpClient from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
+import PageHeader from '../components/ui/PageHeader';
+import AlertBanner from '../components/ui/AlertBanner';
+import EmptyState from '../components/ui/EmptyState';
 
 const parseListField = (value) => {
   if (Array.isArray(value)) return value.length > 0 ? value : [''];
@@ -17,7 +21,7 @@ const parseListField = (value) => {
   }
 };
 
-const toDateInputValue = (value) => value ? new Date(value).toISOString().slice(0, 10) : '';
+const toDateInputValue = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
 
 const PostJob = () => {
   const [formData, setFormData] = useState({
@@ -38,7 +42,7 @@ const PostJob = () => {
     remote: false,
     featured: false,
     urgent: false,
-    status: 'ACTIVE'
+    status: 'ACTIVE',
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,12 +89,12 @@ const PostJob = () => {
           remote: Boolean(job.remote),
           featured: Boolean(job.featured),
           urgent: Boolean(job.urgent),
-          status: job.status ?? 'ACTIVE'
+          status: job.status ?? 'ACTIVE',
         });
       } catch (error) {
         console.error('Error loading job:', error);
         setErrors({
-          general: error.response?.data?.message || 'Failed to load this job. Please try again.'
+          general: error.response?.data?.message || 'Failed to load this job. Please try again.',
         });
       } finally {
         setIsLoadingJob(false);
@@ -104,14 +108,13 @@ const PostJob = () => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : value,
     }));
-    
-    // Clear error when user starts typing
+
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
-        [name]: ''
+        [name]: '',
       }));
     }
   };
@@ -119,21 +122,21 @@ const PostJob = () => {
   const handleArrayChange = (index, value, field) => {
     setFormData(prev => ({
       ...prev,
-      [field]: prev[field].map((item, i) => i === index ? value : item)
+      [field]: prev[field].map((item, i) => (i === index ? value : item)),
     }));
   };
 
   const addArrayItem = (field) => {
     setFormData(prev => ({
       ...prev,
-      [field]: [...prev[field], '']
+      [field]: [...prev[field], ''],
     }));
   };
 
   const removeArrayItem = (index, field) => {
     setFormData(prev => ({
       ...prev,
-      [field]: prev[field].filter((_, i) => i !== index)
+      [field]: prev[field].filter((_, i) => i !== index),
     }));
   };
 
@@ -143,23 +146,18 @@ const PostJob = () => {
     if (!formData.title.trim()) {
       newErrors.title = 'Job title is required';
     }
-
     if (!formData.description.trim()) {
       newErrors.description = 'Job description is required';
     }
-
     if (!formData.location.trim()) {
       newErrors.location = 'Location is required';
     }
-
     if (!formData.salaryMin || formData.salaryMin < 1000) {
       newErrors.salaryMin = 'Minimum salary must be at least $1,000';
     }
-
     if (!formData.salaryMax || formData.salaryMax < 1000) {
       newErrors.salaryMax = 'Maximum salary must be at least $1,000';
     }
-
     if (parseInt(formData.salaryMax) <= parseInt(formData.salaryMin)) {
       newErrors.salaryMax = 'Maximum salary must be higher than minimum salary';
     }
@@ -188,11 +186,9 @@ const PostJob = () => {
     setIsSubmitting(true);
 
     try {
-      // Filter out empty requirements and benefits and convert to JSON string
       const requirementsList = formData.requirements.filter(req => req.trim());
       const benefitsList = formData.benefits.filter(benefit => benefit.trim());
 
-      // Prepare job data for backend
       const jobData = {
         title: formData.title,
         description: formData.description,
@@ -211,7 +207,7 @@ const PostJob = () => {
         remote: formData.workType === 'Remote' || formData.remote,
         featured: formData.featured,
         urgent: formData.urgent,
-        status: isEditing ? formData.status : 'ACTIVE'
+        status: isEditing ? formData.status : 'ACTIVE',
       };
 
       if (isEditing) {
@@ -220,29 +216,27 @@ const PostJob = () => {
         await httpClient.post(API_ENDPOINTS.POST_JOB, jobData);
       }
 
-      // Force refresh the jobs cache so the new job appears immediately
       await forceRefresh();
 
       navigate('/employer/jobs', {
-        state: { message: isEditing ? 'Job updated successfully!' : 'Job posted successfully!', type: 'success' }
+        state: { message: isEditing ? 'Job updated successfully!' : 'Job posted successfully!', type: 'success' },
       });
     } catch (error) {
       console.error('Error posting job:', error);
       setErrors({
-        general: error.response?.data?.message || 'Failed to post job. Please try again.'
+        general: error.response?.data?.message || 'Failed to post job. Please try again.',
       });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Show loading state while auth is initializing
   if (authLoading || isLoadingJob) {
     return (
-      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+      <div className="page-shell">
+        <div className="container-page max-w-4xl space-y-6">
+          <div className="skeleton h-10 w-64" />
+          <div className="skeleton h-96 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -250,224 +244,152 @@ const PostJob = () => {
 
   if (!isAuthenticated || !isEmployer) {
     return (
-      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center px-4 py-12 relative">
-        <div className="text-center">
-          <div className="text-6xl mb-6">🚫</div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{!isAuthenticated ? 'Please Log In' : 'Access Denied'}</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">{!isAuthenticated ? 'You need to be logged in to post jobs.' : 'This page is only available for employers.'}</p>
-          <a href="/" className="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors">
-            Go Home
-          </a>
+      <div className="page-shell flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <EmptyState
+            icon={ShieldAlert}
+            title={!isAuthenticated ? 'Please log in' : 'Access denied'}
+            description={
+              !isAuthenticated
+                ? 'You need to be logged in to post jobs.'
+                : 'This page is only available for employers.'
+            }
+            actionLabel="Go home"
+            actionTo="/"
+          />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 relative">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-purple-200/30 dark:from-primary-900/20 dark:to-purple-900/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-tl from-blue-200/30 to-purple-200/30 dark:from-blue-900/20 dark:to-purple-900/20 rounded-full blur-3xl"></div>
-      </div>
+    <div className="page-shell">
+      <div className="container-page max-w-4xl">
+        <PageHeader
+          eyebrow="Employer Workspace"
+          backTo="/employer/jobs"
+          backLabel="Back to My Jobs"
+          title={isEditing ? 'Edit Job Posting' : 'Post a New Job'}
+          description={
+            isEditing
+              ? 'Update your job posting details.'
+              : `Find the right candidate for ${user?.company || 'your team'}.`
+          }
+        />
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent mb-2">
-            {isEditing ? 'Edit Job' : 'Post a New Job'}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            {isEditing ? 'Update your job posting details' : `Find the perfect candidate for your ${user.company}`}
-          </p>
-        </div>
-
-        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/20 dark:border-gray-700/20 p-8">
+        <div className="card p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Basic Information */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Job Title *
-                </label>
+                <label htmlFor="job-title" className="field-label">Job Title *</label>
                 <input
+                  id="job-title"
                   type="text"
                   name="title"
                   value={formData.title}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    errors.title ? 'border-red-300' : 'border-gray-300'
-                  }`}
+                  className={`field ${errors.title ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="e.g., Senior Software Engineer"
                 />
-                {errors.title && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.title}</p>}
+                {errors.title && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.title}</p>}
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Location *
-                </label>
+                <label htmlFor="job-location" className="field-label">Location *</label>
                 <input
+                  id="job-location"
                   type="text"
                   name="location"
                   value={formData.location}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    errors.location ? 'border-red-300' : 'border-gray-300'
-                  }`}
+                  className={`field ${errors.location ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="e.g., San Francisco, CA"
                 />
-                {errors.location && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.location}</p>}
+                {errors.location && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.location}</p>}
               </div>
             </div>
 
-            {/* Job Description */}
+            {/* Description */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                Job Description *
-              </label>
+              <label htmlFor="job-description" className="field-label">Job Description *</label>
               <textarea
+                id="job-description"
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
                 rows={6}
-                className={`w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none resize-none ${
-                  errors.description ? 'border-red-300' : 'border-gray-300'
-                }`}
+                className={`field resize-y ${errors.description ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                 placeholder="Describe the role, responsibilities, and what you're looking for..."
               />
-              {errors.description && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.description}</p>}
+              {errors.description && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.description}</p>}
             </div>
 
             {/* Job Details */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Job Type
-                </label>
-                <select
-                  name="jobType"
-                  value={formData.jobType}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
-                  {jobTypes.map(type => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
+                <label htmlFor="job-type" className="field-label">Job Type</label>
+                <select id="job-type" name="jobType" value={formData.jobType} onChange={handleChange} className="field">
+                  {jobTypes.map(type => <option key={type} value={type}>{type}</option>)}
                 </select>
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Work Type
-                </label>
-                <select
-                  name="workType"
-                  value={formData.workType}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
-                  {workTypes.map(type => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
+                <label htmlFor="work-type" className="field-label">Work Type</label>
+                <select id="work-type" name="workType" value={formData.workType} onChange={handleChange} className="field">
+                  {workTypes.map(type => <option key={type} value={type}>{type}</option>)}
                 </select>
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Category
-                </label>
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
-                  {categories.map(category => (
-                    <option key={category} value={category}>{category}</option>
-                  ))}
+                <label htmlFor="job-category" className="field-label">Category</label>
+                <select id="job-category" name="category" value={formData.category} onChange={handleChange} className="field">
+                  {categories.map(category => <option key={category} value={category}>{category}</option>)}
                 </select>
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Experience Level
-                </label>
-                <select
-                  name="experienceLevel"
-                  value={formData.experienceLevel}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
-                  {experienceLevels.map(level => (
-                    <option key={level} value={level}>{level}</option>
-                  ))}
+                <label htmlFor="experience-level" className="field-label">Experience Level</label>
+                <select id="experience-level" name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="field">
+                  {experienceLevels.map(level => <option key={level} value={level}>{level}</option>)}
                 </select>
               </div>
             </div>
 
             {/* Salary Range */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Minimum Salary *
-                </label>
+                <label htmlFor="salary-min" className="field-label">Minimum Salary *</label>
                 <input
+                  id="salary-min"
                   type="number"
                   name="salaryMin"
                   value={formData.salaryMin}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    errors.salaryMin ? 'border-red-300' : 'border-gray-300'
-                  }`}
+                  className={`field ${errors.salaryMin ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="50000"
                 />
-                {errors.salaryMin && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.salaryMin}</p>}
+                {errors.salaryMin && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.salaryMin}</p>}
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Maximum Salary *
-                </label>
+                <label htmlFor="salary-max" className="field-label">Maximum Salary *</label>
                 <input
+                  id="salary-max"
                   type="number"
                   name="salaryMax"
                   value={formData.salaryMax}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none ${
-                    errors.salaryMax ? 'border-red-300' : 'border-gray-300'
-                  }`}
+                  className={`field ${errors.salaryMax ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="80000"
                 />
-                {errors.salaryMax && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.salaryMax}</p>}
+                {errors.salaryMax && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.salaryMax}</p>}
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Currency
-                </label>
-                <select
-                  name="salaryCurrency"
-                  value={formData.salaryCurrency}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
-                  {currencies.map(currency => (
-                    <option key={currency} value={currency}>{currency}</option>
-                  ))}
+                <label htmlFor="salary-currency" className="field-label">Currency</label>
+                <select id="salary-currency" name="salaryCurrency" value={formData.salaryCurrency} onChange={handleChange} className="field">
+                  {currencies.map(currency => <option key={currency} value={currency}>{currency}</option>)}
                 </select>
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Period
-                </label>
-                <select
-                  name="salaryPeriod"
-                  value={formData.salaryPeriod}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                >
+                <label htmlFor="salary-period" className="field-label">Period</label>
+                <select id="salary-period" name="salaryPeriod" value={formData.salaryPeriod} onChange={handleChange} className="field">
                   {salaryPeriods.map(period => (
                     <option key={period} value={period}>{period.charAt(0).toUpperCase() + period.slice(1)}</option>
                   ))}
@@ -476,167 +398,132 @@ const PostJob = () => {
             </div>
 
             {/* Application Deadline */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                Application Deadline (Optional)
-              </label>
+            <div className="max-w-xs">
+              <label htmlFor="app-deadline" className="field-label">Application Deadline (Optional)</label>
               <input
+                id="app-deadline"
                 type="date"
                 name="applicationDeadline"
                 value={formData.applicationDeadline}
                 onChange={handleChange}
                 min={new Date().toISOString().split('T')[0]}
-                className="w-full px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
+                className="field"
               />
             </div>
 
             {/* Additional Options */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                Additional Options
-              </label>
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center space-x-3 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    name="featured"
-                    checked={formData.featured}
-                    onChange={handleChange}
-                    className="w-5 h-5 text-primary-600 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-primary-500"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                    Featured Job
-                  </span>
-                </label>
-                <label className="flex items-center space-x-3 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    name="urgent"
-                    checked={formData.urgent}
-                    onChange={handleChange}
-                    className="w-5 h-5 text-primary-600 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-primary-500"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                    Urgent Hiring
-                  </span>
-                </label>
-                <label className="flex items-center space-x-3 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    name="remote"
-                    checked={formData.remote}
-                    onChange={handleChange}
-                    className="w-5 h-5 text-primary-600 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-primary-500"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                    Remote Friendly
-                  </span>
-                </label>
+              <span className="field-label">Additional Options</span>
+              <div className="mt-2 flex flex-wrap gap-5">
+                {[
+                  { name: 'featured', label: 'Featured Job' },
+                  { name: 'urgent', label: 'Urgent Hiring' },
+                  { name: 'remote', label: 'Remote Friendly' },
+                ].map(opt => (
+                  <label key={opt.name} className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      name={opt.name}
+                      checked={formData[opt.name]}
+                      onChange={handleChange}
+                      className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                ))}
               </div>
             </div>
 
             {/* Requirements */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                Requirements *
-              </label>
-              {formData.requirements.map((requirement, index) => (
-                <div key={index} className="flex items-center space-x-3 mb-3">
-                  <input
-                    type="text"
-                    value={requirement}
-                    onChange={(e) => handleArrayChange(index, e.target.value, 'requirements')}
-                    className="flex-1 px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                    placeholder="e.g., 3+ years of React experience"
-                  />
-                  {formData.requirements.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeArrayItem(index, 'requirements')}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              ))}
+              <span className="field-label">Requirements *</span>
+              <div className="space-y-2.5">
+                {formData.requirements.map((requirement, index) => (
+                  <div key={index} className="flex items-center gap-2.5">
+                    <input
+                      type="text"
+                      value={requirement}
+                      onChange={(e) => handleArrayChange(index, e.target.value, 'requirements')}
+                      className="field"
+                      placeholder="e.g., 3+ years of React experience"
+                    />
+                    {formData.requirements.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeArrayItem(index, 'requirements')}
+                        className="btn-danger-outline p-2.5"
+                        aria-label="Remove requirement"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => addArrayItem('requirements')}
-                className="text-primary-600 hover:text-primary-700 font-semibold text-sm"
+                className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
               >
-                + Add Requirement
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add requirement
               </button>
-              {errors.requirements && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.requirements}</p>}
+              {errors.requirements && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.requirements}</p>}
             </div>
 
             {/* Benefits */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                Benefits & Perks *
-              </label>
-              {formData.benefits.map((benefit, index) => (
-                <div key={index} className="flex items-center space-x-3 mb-3">
-                  <input
-                    type="text"
-                    value={benefit}
-                    onChange={(e) => handleArrayChange(index, e.target.value, 'benefits')}
-                    className="flex-1 px-4 py-3 bg-white dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none"
-                    placeholder="e.g., Health insurance, Flexible hours"
-                  />
-                  {formData.benefits.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeArrayItem(index, 'benefits')}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              ))}
+              <span className="field-label">Benefits &amp; Perks *</span>
+              <div className="space-y-2.5">
+                {formData.benefits.map((benefit, index) => (
+                  <div key={index} className="flex items-center gap-2.5">
+                    <input
+                      type="text"
+                      value={benefit}
+                      onChange={(e) => handleArrayChange(index, e.target.value, 'benefits')}
+                      className="field"
+                      placeholder="e.g., Health insurance, Flexible hours"
+                    />
+                    {formData.benefits.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeArrayItem(index, 'benefits')}
+                        className="btn-danger-outline p-2.5"
+                        aria-label="Remove benefit"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => addArrayItem('benefits')}
-                className="text-primary-600 hover:text-primary-700 font-semibold text-sm"
+                className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
               >
-                + Add Benefit
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add benefit
               </button>
-              {errors.benefits && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.benefits}</p>}
+              {errors.benefits && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.benefits}</p>}
             </div>
 
-            {/* General Error Message */}
-            {errors.general && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
-                {errors.general}
-              </div>
-            )}
+            <AlertBanner variant="error" message={errors.general} />
 
-            {/* Submit Button */}
-            <div className="flex justify-end space-x-4">
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="px-8 py-4 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:border-gray-300 transition-colors"
-              >
+            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end dark:border-slate-800">
+              <button type="button" onClick={() => navigate(-1)} className="btn-secondary">
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-purple-700 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-              >
+              <button type="submit" disabled={isSubmitting} className="btn-primary">
                 {isSubmitting ? (
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span>{isEditing ? 'Updating Job...' : 'Posting Job...'}</span>
-                  </div>
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {isEditing ? 'Updating job...' : 'Posting job...'}
+                  </>
+                ) : isEditing ? (
+                  'Update job'
                 ) : (
-                  isEditing ? 'Update Job' : 'Post Job'
+                  'Post job'
                 )}
               </button>
             </div>

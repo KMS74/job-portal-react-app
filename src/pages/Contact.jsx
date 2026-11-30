@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Check, Clock, Loader2, Mail, Phone, Send } from 'lucide-react';
 import { submitContactForm } from '../services/contactService';
+import AlertBanner from '../components/ui/AlertBanner';
+import PageHeader from '../components/ui/PageHeader';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -41,7 +44,6 @@ const Contact = () => {
       [name]: value,
     }));
 
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
@@ -89,14 +91,10 @@ const Contact = () => {
     setSubmitSuccess(false);
 
     try {
-      // Submit contact form to backend API
-      const response = await submitContactForm(formData);
-      console.log('Contact form submitted successfully:', response);
-
+      await submitContactForm(formData);
       setIsSubmitting(false);
       setSubmitSuccess(true);
 
-      // Reset form after successful submission
       setFormData({
         name: '',
         email: '',
@@ -105,7 +103,6 @@ const Contact = () => {
         message: '',
       });
 
-      // Hide success message after 5 seconds
       setTimeout(() => {
         setSubmitSuccess(false);
       }, 5000);
@@ -114,7 +111,6 @@ const Contact = () => {
       setIsSubmitting(false);
       setSubmitError(error.message || 'Failed to submit contact form. Please try again.');
 
-      // Hide error message after 7 seconds
       setTimeout(() => {
         setSubmitError('');
       }, 7000);
@@ -122,143 +118,109 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 via-white to-primary-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 relative transition-colors duration-300">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-purple-200/30 dark:from-primary-600/10 dark:to-purple-600/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-tl from-blue-200/30 to-purple-200/30 dark:from-blue-600/10 dark:to-purple-600/10 rounded-full blur-3xl"></div>
-      </div>
+    <div className="page-shell relative isolate overflow-hidden">
+      <div className="hero-grid absolute inset-0 -z-10" aria-hidden="true" />
+      <div className="container-page max-w-4xl">
+        <PageHeader
+          eyebrow="Support"
+          title="Get in touch"
+          description="Have questions or need help? Send us a message and our team will respond within 24–48 hours."
+        />
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-black bg-gradient-to-r from-primary-600 via-purple-600 to-primary-800 bg-clip-text text-transparent mb-2">
-            Get in Touch
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300 text-lg">
-            Have questions or need help? We're here to assist you!
-          </p>
-        </div>
-
-        {/* Success Message */}
         {submitSuccess && (
-          <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-xl text-green-800 dark:text-green-300 text-center">
-            <div className="flex items-center justify-center space-x-2 mb-2">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="font-semibold">Message sent successfully!</span>
-            </div>
-            <p className="text-sm">Thank you for contacting us. We'll get back to you within 24-48 hours.</p>
-          </div>
+          <AlertBanner
+            variant="success"
+            title="Message sent successfully!"
+            message="Thank you for contacting us. We'll get back to you within 24–48 hours."
+            onDismiss={() => setSubmitSuccess(false)}
+            className="mb-6"
+          />
         )}
 
-        {/* Error Message */}
         {submitError && (
-          <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-800 dark:text-red-300 text-center">
-            <div className="flex items-center justify-center space-x-2 mb-2">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              <span className="font-semibold">Submission failed!</span>
-            </div>
-            <p className="text-sm">{submitError}</p>
-          </div>
+          <AlertBanner
+            variant="error"
+            title="Submission failed"
+            message={submitError}
+            onDismiss={() => setSubmitError('')}
+            className="mb-6"
+          />
         )}
 
-        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/20 dark:border-gray-700/20 p-8 transition-colors duration-300">
+        <div className="card p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Name and Email */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                  Full Name *
-                </label>
+                <label htmlFor="contact-name" className="field-label">Full Name *</label>
                 <input
+                  id="contact-name"
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none text-gray-900 dark:text-white ${
-                    errors.name ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
-                  }`}
+                  className={`field ${errors.name ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="John Doe"
                 />
-                {errors.name && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.name}</p>}
+                {errors.name && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.name}</p>}
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                  Email Address *
-                </label>
+                <label htmlFor="contact-email" className="field-label">Email Address *</label>
                 <input
+                  id="contact-email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 bg-white dark:bg-gray-700 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none text-gray-900 dark:text-white ${
-                    errors.email ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
-                  }`}
+                  className={`field ${errors.email ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                   placeholder="john@example.com"
                 />
-                {errors.email && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.email}</p>}
+                {errors.email && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.email}</p>}
               </div>
             </div>
 
-            {/* User Type */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
-                I am a *
-              </label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {userTypes.map((type) => (
-                  <label
-                    key={type.value}
-                    className={`relative flex items-center justify-center p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 ${
-                      formData.userType === type.value
-                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
-                        : 'border-gray-300 dark:border-gray-600 hover:border-primary-300 dark:hover:border-primary-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="userType"
-                      value={type.value}
-                      checked={formData.userType === type.value}
-                      onChange={handleChange}
-                      className="sr-only"
-                    />
-                    <span className={`font-semibold ${
-                      formData.userType === type.value
-                        ? 'text-primary-700 dark:text-primary-300'
-                        : 'text-gray-700 dark:text-gray-300'
-                    }`}>
-                      {type.label}
-                    </span>
-                    {formData.userType === type.value && (
-                      <div className="absolute top-2 right-2 w-5 h-5 bg-primary-500 rounded-full flex items-center justify-center">
-                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                    )}
-                  </label>
-                ))}
+              <span className="field-label">I am a *</span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {userTypes.map((type) => {
+                  const selected = formData.userType === type.value;
+                  return (
+                    <label
+                      key={type.value}
+                      className={`relative flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-all ${
+                        selected
+                          ? 'border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/20 dark:border-primary-500 dark:bg-primary-950/50 dark:text-primary-300'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="userType"
+                        value={type.value}
+                        checked={selected}
+                        onChange={handleChange}
+                        className="sr-only"
+                      />
+                      <span>{type.label}</span>
+                      {selected && (
+                        <span className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-white">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Subject */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                Subject *
-              </label>
+              <label htmlFor="contact-subject" className="field-label">Subject *</label>
               <select
+                id="contact-subject"
                 name="subject"
                 value={formData.subject}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 bg-white dark:bg-gray-700 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none text-gray-900 dark:text-white ${
-                  errors.subject ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
-                }`}
+                className={`field ${errors.subject ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
               >
                 <option value="">Select a subject</option>
                 {subjectOptions.map((option) => (
@@ -267,88 +229,81 @@ const Contact = () => {
                   </option>
                 ))}
               </select>
-              {errors.subject && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.subject}</p>}
+              {errors.subject && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{errors.subject}</p>}
             </div>
 
-            {/* Message */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                Message *
-              </label>
+              <label htmlFor="contact-message" className="field-label">Message *</label>
               <textarea
+                id="contact-message"
                 name="message"
                 value={formData.message}
                 onChange={handleChange}
-                rows={6}
-                className={`w-full px-4 py-3 bg-white dark:bg-gray-700 border rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300 outline-none resize-none text-gray-900 dark:text-white ${
-                  errors.message ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
-                }`}
+                rows={5}
+                className={`field resize-y ${errors.message ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : ''}`}
                 placeholder="Please describe your issue or inquiry in detail..."
               />
-              {errors.message && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.message}</p>}
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Minimum 10 characters. Current: {formData.message.length}
-              </p>
+              <div className="mt-1.5 flex items-center justify-between text-xs">
+                {errors.message ? (
+                  <span className="font-medium text-red-600 dark:text-red-400">{errors.message}</span>
+                ) : (
+                  <span className="text-slate-500 dark:text-slate-400">Minimum 10 characters</span>
+                )}
+                <span className="tabular text-slate-400 dark:text-slate-500">{formData.message.length} chars</span>
+              </div>
             </div>
 
-            {/* Submit Buttons */}
-            <div className="flex justify-end space-x-4 pt-4">
+            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="px-8 py-4 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:border-gray-300 dark:hover:border-gray-500 transition-colors"
+                className="btn-secondary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-purple-700 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none shadow-lg shadow-primary-500/25"
+                className="btn-primary"
               >
                 {isSubmitting ? (
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span>Sending...</span>
-                  </div>
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Sending...
+                  </>
                 ) : (
-                  'Send Message'
+                  <>
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    Send message
+                  </>
                 )}
               </button>
             </div>
           </form>
 
-          {/* Additional Info */}
-          <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-              <div className="space-y-2">
-                <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <svg className="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Email Us</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">support@jobportal.com</p>
+          <div className="mt-8 grid grid-cols-1 gap-6 border-t border-slate-200 pt-8 text-center sm:grid-cols-3 dark:border-slate-800">
+            <div className="space-y-2">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+                <Mail className="h-5 w-5" aria-hidden="true" />
               </div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Email Us</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">support@jobportal.com</p>
+            </div>
 
-              <div className="space-y-2">
-                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <svg className="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Response Time</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Within 24-48 hours</p>
+            <div className="space-y-2">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                <Clock className="h-5 w-5" aria-hidden="true" />
               </div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Response Time</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Within 24–48 hours</p>
+            </div>
 
-              <div className="space-y-2">
-                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Call Us</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">+1 (555) 123-4567</p>
+            <div className="space-y-2">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+                <Phone className="h-5 w-5" aria-hidden="true" />
               </div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Call Us</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">+1 (555) 123-4567</p>
             </div>
           </div>
         </div>
